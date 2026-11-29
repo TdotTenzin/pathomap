@@ -1,0 +1,278 @@
+/* Pathway Analysis - coverage rings and membership tiles. */
+
+.pa-visual-section {
+  margin-bottom: 24px;
+  min-width: 0;
+}
+
+.pa-visual-section:last-child {
+  margin-bottom: 0;
+}
+
+.pa-visual-section h4 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.pa-visual-note {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.pa-ring-layout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pa-coverage-ring {
+  flex: 0 0 auto;
+  width: clamp(132px, 20vw, 176px);
+  height: auto;
+  overflow: visible;
+}
+
+.pa-ring-track,
+.pa-ring-segment {
+  fill: none;
+  stroke-width: 10;
+}
+
+.pa-ring-track {
+  stroke: var(--color-border);
+}
+
+.pa-ring-segment {
+  stroke-linecap: round;
+}
+
+.pa-ring-segment--annotated {
+  stroke: var(--pa-annotated, var(--network-host, #0f766e));
+}
+
+.pa-ring-segment--unmapped {
+  stroke: var(--pa-unmapped, var(--network-target, #b45309));
+}
+
+.pa-ring-value {
+  fill: var(--color-text);
+  font-family: var(--font, sans-serif);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.pa-ring-caption {
+  fill: var(--color-text-muted);
+  font-family: var(--font, sans-serif);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pa-ring-key {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+}
+
+.pa-ring-key-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.8rem;
+}
+
+.pa-ring-key-row:last-child {
+  border-bottom: none;
+}
+
+.pa-ring-key-row dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+}
+
+.pa-ring-key-row dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pa-ring-key-row--total dt,
+.pa-ring-key-row--total dd {
+  color: var(--color-text-muted);
+}
+
+.pa-ring-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.pa-ring-dot--annotated {
+  background: var(--pa-annotated, var(--network-host, #0f766e));
+}
+
+.pa-ring-dot--unmapped {
+  background: var(--pa-unmapped, var(--network-target, #b45309));
+}
+
+.pa-membership-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pa-membership-tile {
+  --pa-tile-accent: var(--network-effector, #2563eb);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: calc(128px + var(--pa-tile-weight, 0) * 36px);
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-left: calc(3px + var(--pa-tile-weight, 0) * 5px) solid var(--pa-tile-accent);
+  border-radius: var(--radius, 8px);
+  background: var(--color-card);
+}
+
+.pa-tile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.pa-tile-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pa-tile-count {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--pa-tile-accent);
+  white-space: nowrap;
+}
+
+.pa-tile-meter {
+  height: 5px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-bg-alt);
+  overflow: hidden;
+}
+
+.pa-tile-meter span {
+  display: block;
+  width: calc(var(--pa-tile-weight, 0) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pa-tile-accent);
+  opacity: 0.8;
+}
+
+.pa-tile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pa-tile-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-highlight);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pa-tile-chip--more {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.pa-tile-accessions {
+  margin: auto 0 0;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.pa-gap-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius, 8px);
+  background: var(--color-bg-alt);
+}
+
+.pa-gap-item {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--pa-unmapped, var(--network-target, #b45309));
+  border-radius: var(--radius, 8px);
+  background: var(--color-card);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pa-gap-item--count {
+  color: var(--color-text-muted);
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+@media (max-width: 640px) {
+  .pa-ring-layout {
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .pa-coverage-ring {
+    width: clamp(120px, 42vw, 152px);
+  }
+
+  .pa-ring-key {
+    flex-basis: 100%;
+  }
+
+  .pa-membership-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pa-membership-tile {
+    min-height: 0;
+  }
+}

@@ -177,6 +177,11 @@ function graphBounds(bodies = []) {
     return { minX, minY, maxX, maxY, graphWidth: Math.max(1, maxX - minX), graphHeight: Math.max(1, maxY - minY) };
 }
 
+/** Public content extents for pan clamping; uses the same padding as fit. */
+export function networkContentBounds(bodies = []) {
+    return graphBounds(bodies);
+}
+
 function rawFitZoom(bounds, width, height, padding) {
     return Math.min(
         Math.max(1, width - padding * 2) / bounds.graphWidth,
@@ -214,12 +219,13 @@ function spacingZoomFloor(bodies) {
 /**
  * Zoom limits scale with the graph: small networks may zoom in far, dense
  * networks get a tighter ceiling and a looser floor around their fit scale.
+ * Pass `spacingFloor: false` for a true fit that never crops the graph.
  */
-export function networkZoomRange(bodies = [], width, height, padding = 26) {
+export function networkZoomRange(bodies = [], width, height, padding = 26, options = {}) {
     const bounds = graphBounds(bodies);
     if (!bounds) return { minZoom: MIN_ZOOM, maxZoom: MAX_FIT_ZOOM, fit: 1 };
     const fit = rawFitZoom(bounds, width, height, padding);
-    const spacingFloor = spacingZoomFloor(bodies);
+    const spacingFloor = options.spacingFloor === false ? 0 : spacingZoomFloor(bodies);
     const largestRadius = bodies.reduce((radius, body) => Math.max(radius, body.radius || 12), 12);
     return {
         fit,
@@ -233,7 +239,8 @@ export function fitTransform(bodies = [], width, height, padding = 46, options =
     if (!bounds) return { zoom: 1, x: 0, y: 0 };
 
     const fit = rawFitZoom(bounds, width, height, padding);
-    const minZoom = Math.max(options.minZoom ?? MIN_ZOOM, spacingZoomFloor(bodies));
+    const floor = options.spacingFloor === false ? 0 : spacingZoomFloor(bodies);
+    const minZoom = Math.max(options.minZoom ?? MIN_ZOOM, floor);
     const zoom = clamp(fit, minZoom, options.maxZoom ?? MAX_FIT_ZOOM);
 
     return {

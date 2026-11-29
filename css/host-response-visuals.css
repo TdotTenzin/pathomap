@@ -1,0 +1,374 @@
+/*
+  host-response-visuals.css - Ribbon-based treatment for Host Response Analysis
+  results. Process rows flow into mechanisms, with evidence ticks and
+  pathogen-presence dots beneath. No table chrome is used here.
+*/
+
+.hra-visual-section {
+  margin-bottom: 22px;
+  padding: 18px;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--color-bg-alt), var(--color-bg) 65%);
+  box-shadow: var(--shadow);
+}
+
+.hra-visual-section:last-child {
+  margin-bottom: 0;
+}
+
+.hra-visual-section h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.hra-visual-note {
+  margin: 6px 0 0;
+  max-width: 70ch;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.hra-visual-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+.hra-group-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+}
+
+.hra-group-select {
+  flex: 0 1 12rem;
+  min-width: 8rem;
+  max-width: 100%;
+}
+
+.hra-ribbon-board,
+.hra-ribbon-groups {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.hra-ribbon-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.hra-ribbon-group {
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-accent);
+}
+
+.hra-ribbon-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.hra-ribbon-group-label {
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.hra-ribbon-group-count {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+}
+
+.hra-ribbon-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hra-ribbon-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.8fr) minmax(12rem, 1.2fr);
+  gap: 8px 16px;
+  padding: 10px 12px;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.hra-ribbon-label {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.76rem;
+}
+
+.hra-ribbon-label strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hra-ribbon-label span {
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+}
+
+.hra-ribbon-track,
+.hra-ribbon-ticks,
+.hra-ribbon-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  min-width: 0;
+}
+
+.hra-ribbon-band {
+  position: relative;
+  flex: 1 1 var(--band-span);
+  min-width: 5rem;
+  max-width: 100%;
+  padding: 5px 10px 5px 8px;
+  border: 1px solid rgba(14, 165, 233, 0.32);
+  border-radius: 999px 8px 8px 999px;
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.2), rgba(14, 165, 233, 0.04));
+  font-size: 0.68rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.hra-ribbon-band:nth-child(5n + 2) {
+  border-color: rgba(21, 128, 61, 0.3);
+  background: linear-gradient(90deg, rgba(21, 128, 61, 0.18), rgba(21, 128, 61, 0.03));
+}
+
+.hra-ribbon-band:nth-child(5n + 3) {
+  border-color: rgba(180, 83, 9, 0.3);
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.18), rgba(180, 83, 9, 0.03));
+}
+
+.hra-band-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.hra-ribbon-under {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.8fr) minmax(12rem, 1.2fr);
+  gap: 8px 16px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--color-border);
+  min-width: 0;
+}
+
+.hra-evidence-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+}
+
+.hra-evidence-mark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--color-warning);
+  background: rgba(180, 83, 9, 0.16);
+  transform: rotate(45deg);
+}
+
+.hra-evidence-tick:nth-child(even) .hra-evidence-mark {
+  border-color: var(--color-accent);
+  background: rgba(14, 165, 233, 0.16);
+}
+
+.hra-evidence-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hra-presence-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-bg-alt);
+}
+
+.hra-presence-dot.is-present {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
+}
+
+.hra-presence-empty {
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+}
+
+.hra-stream-list {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.hra-stream-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.8fr) minmax(8rem, 2fr) 2.5rem;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 0.74rem;
+}
+
+.hra-stream-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hra-stream-track {
+  display: block;
+  height: 9px;
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--color-bg-alt);
+  overflow: hidden;
+}
+
+.hra-stream-band {
+  display: block;
+  width: var(--stream-span);
+  max-width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-success));
+}
+
+.hra-stream-row:nth-child(3n + 2) .hra-stream-band {
+  background: linear-gradient(90deg, var(--color-warning), var(--color-accent));
+}
+
+.hra-stream-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.hra-presence-field {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hra-presence-heads,
+.hra-presence-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.75fr) minmax(0, 1.25fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.hra-presence-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.hra-presence-head {
+  flex: 1 1 6rem;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: 0.64rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.hra-presence-row {
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.hra-presence-label {
+  min-width: 0;
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.hra-visual-empty {
+  margin: 0;
+  padding: 10px 0;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 760px) {
+  .hra-visual-section {
+    padding: 14px;
+  }
+
+  .hra-visual-head {
+    align-items: stretch;
+  }
+
+  .hra-group-control,
+  .hra-group-select {
+    flex-basis: 100%;
+    width: 100%;
+  }
+
+  .hra-ribbon-row,
+  .hra-ribbon-under,
+  .hra-presence-heads,
+  .hra-presence-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hra-presence-head-spacer {
+    display: none;
+  }
+
+  .hra-stream-row {
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+  }
+
+  .hra-stream-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 480px) {
+  .hra-ribbon-band {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .hra-visual-section h4 {
+    font-size: 0.95rem;
+  }
+}

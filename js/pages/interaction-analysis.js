@@ -22,6 +22,7 @@ import {
     getFilterOptions,
 } from '../analysis/network.js';
 import { createNetworkView } from '../views/interaction-network.js';
+import { renderResolutionBoard } from './interaction-analysis-view.js';
 import { downloadText, escapeXml, timestampSlug, toCsv } from '../utils/export.js';
 import { indexById } from '../utils/collections.js';
 import { formatDate, pluralize } from '../utils/format.js';
@@ -204,31 +205,7 @@ function renderUnresolved() {
     const rows = unresolvedRows();
     const visible = visibleUnresolvedRows();
 
-    els.unresolvedBody.replaceChildren();
-    visible.forEach((row) => {
-        const tr = document.createElement('tr');
-        const cells = [
-            row.resolved_name || row.target_name || String(row.host_target_id ?? 'Unknown'),
-            row.resolution_status || 'unknown',
-            (row.effector_names || []).join(', ') || (row.effector_ids || []).join(', '),
-            row.audit_notes || row.reason || 'Curated target annotation.',
-        ];
-        cells.forEach((value) => {
-            const td = document.createElement('td');
-            td.textContent = value;
-            tr.appendChild(td);
-        });
-        els.unresolvedBody.appendChild(tr);
-    });
-
-    if (!visible.length) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 4;
-        td.textContent = rows.length ? 'No target annotations match these filters.' : 'No target annotations reported.';
-        tr.appendChild(td);
-        els.unresolvedBody.appendChild(tr);
-    }
+    els.unresolvedBody.innerHTML = renderResolutionBoard(visible, { hasRows: rows.length > 0 });
 
     if (els.unresolvedCount) {
         els.unresolvedCount.textContent = rows.length

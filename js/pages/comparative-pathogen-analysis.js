@@ -11,7 +11,8 @@ import { initTheme } from '../ui/theme.js';
 import { consumeQueuedDataset, queueDatasetForModule } from '../discovery/dataset-handoff.js';
 import { runDiscovery } from '../discovery/engine.js';
 import { downloadText, timestampSlug } from '../utils/export.js';
-import { pluralize } from '../utils/format.js';
+import { buildComparativeReport, buildComparativeVisualMarkup, filterComparativeResult } from './comparative-pathogen-view.js';
+import { createComparativeCharts } from '../views/comparative-pathogen-charts.js';
 
 initTheme();
 
@@ -36,9 +37,53 @@ const els = {
     tableEmpty: document.getElementById('cpa-table-empty'),
     tablesContent: document.getElementById('cpa-tables-content'),
     download: document.getElementById('cpa-download'),
+    chartSource: document.getElementById('cpa-chart-source'),
+    chartStatus: document.getElementById('cpa-chart-status'),
+    chartCanvas: document.getElementById('cpa-chart-canvas'),
+    chartEmpty: document.getElementById('cpa-chart-empty'),
+    chartLegend: document.getElementById('cpa-chart-legend'),
+    chartDetails: document.getElementById('cpa-chart-details'),
+    downloadChart: document.getElementById('cpa-download-chart-svg'),
 };
 
+const charts = createComparativeCharts({
+    canvas: els.chartCanvas,
+    status: els.chartStatus,
+    empty: els.chartEmpty,
+    legend: els.chartLegend,
+    details: els.chartDetails,
+    download: els.downloadChart,
+    onSelect(pathogen) {
+        selectPathogen(pathogen);
+    },
+});
+
 let searchTimer = null;
+
+function selectPathogen(pathogen) {
+    const next = state.filters.pathogen === pathogen ? '' : pathogen || '';
+    state.filters.pathogen = next;
+    if (els.pathogen) els.pathogen.value = next;
+    applyFilters();
+}
+
+function bindVisualSelection() {
+    if (!els.tablesContent?.addEventListener) return;
+
+    els.tablesContent.addEventListener('click', (event) => {
+        const row = event.target?.closest?.('[data-chart-id]');
+        if (!row || !els.tablesContent.contains(row)) return;
+        selectPathogen(row.getAttribute('data-chart-id'));
+    });
+
+    els.tablesContent.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const row = event.target?.closest?.('[data-chart-id]');
+        if (!row || !els.tablesContent.contains(row)) return;
+        event.preventDefault();
+        selectPathogen(row.getAttribute('data-chart-id'));
+    });
+}
 
 function setStat(key, value) {
     const el = document.querySelector(`[data-stat="${key}"]`);
@@ -73,55 +118,32 @@ function renderStats(result) {
 }
 
 function renderSourceNote() {
-    if (!els.tableSource) return;
+    let message = 'Source details appear once a dataset is loaded.';
 
-    if (!state.dataset) {
-        els.tableSource.textContent = 'Source details appear once a dataset is loaded.';
-        return;
+    if (state.dataset) {
+        const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
+        const count = state.dataset?.pathogens?.length || 0;
+        message = `${origin} · Analysis of ${count} pathogen(s).`;
     }
 
-    const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
-    const count = state.dataset?.pathogens?.length || 0;
-    els.tableSource.textContent = `${origin} · Analysis of ${count} pathogen(s).`;
+    if (els.tableSource) els.tableSource.textContent = message;
+    if (els.chartSource) els.chartSource.textContent = message;
 }
 
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-function renderTable(table, maxRows = 100) {
-    const visible = (table.rows || []).slice(0, maxRows);
-    const header = (table.columns || []).map((column) => `<th scope="col">${escapeHtml(column.label)}</th>`).join('');
-    const body = visible.map((row) => `
-        <tr>${(table.columns || []).map((column) => `<td>${escapeHtml(row[column.key] ?? '—')}</td>`).join('')}</tr>
-    `).join('');
-    const truncated = (table.rows || []).length > visible.length
-        ? `<p class="cpa-table-note">Showing first ${visible.length} of ${table.rows.length} rows.</p>`
-        : '';
-
-    return `
-        <section class="cpa-table-section">
-          <h4>${escapeHtml(table.title || 'Results')}</h4>
-          <div class="cpa-table-wrap">
-            <table class="cpa-table">
-              <thead><tr>${header}</tr></thead>
-              <tbody>${body}</tbody>
-            </table>
-          </div>
-          ${truncated}
-        </section>
-    `;
-}
-
-function renderTables(result) {
+function renderTables(result, selectedId = null) {
     if (!result || !result.tables) {
         els.tablesContent.innerHTML = '';
         return;
     }
 
-    els.tablesContent.innerHTML = result.tables.map((table) => renderTable(table)).join('');
+    els.tablesContent.innerHTML = buildComparativeVisualMarkup(result, selectedId);
+    if (els.tableStatus) {
+        els.tableStatus.textContent = 'Repertoire ledger · click a pathogen to filter';
+    }
+}
+
+function renderCharts(result) {
+    charts.render(result);
 }
 
 function populateSelect(select, values, allLabel) {
@@ -157,32 +179,13 @@ function populateFilters(result) {
 }
 
 function applyFilters() {
-    if (!state.result || !state.result.tables) return;
+    if (!state.result) return;
 
-    const repertoireTable = state.result.tables.find((t) => t.title === 'Shared and unique repertoire');
-    if (!repertoireTable) return;
+    const filteredResult = filterComparativeResult(state.result, state.filters);
+    const filtered = filteredResult.tables?.find((table) => table.title === 'Shared and unique repertoire')?.rows || [];
 
-    const query = state.filters.search.trim().toLowerCase();
-    const filtered = repertoireTable.rows.filter((row) => {
-        const matchesSearch = !query || (
-            row.pathogen?.toLowerCase().includes(query)
-        );
-        const matchesPathogen = !state.filters.pathogen || row.pathogen === state.filters.pathogen;
-        return matchesSearch && matchesPathogen;
-    });
-
-    const filteredTable = {
-        ...repertoireTable,
-        rows: filtered,
-    };
-
-    const otherTables = state.result.tables.filter((t) => t.title !== 'Shared and unique repertoire');
-    const filteredResult = {
-        ...state.result,
-        tables: [filteredTable, ...otherTables],
-    };
-
-    renderTables(filteredResult);
+    renderTables(filteredResult, state.filters.pathogen);
+    renderCharts(filteredResult);
 
     if (els.tableEmpty) {
         els.tableEmpty.hidden = filtered.length > 0;
@@ -198,6 +201,7 @@ function clearFilters() {
     if (els.search) els.search.value = '';
     if (els.pathogen) els.pathogen.value = '';
 
+    charts.clearSelection();
     applyFilters();
     els.search?.focus();
 }
@@ -220,23 +224,19 @@ function bindFilters() {
 function downloadResult() {
     if (!state.result || !state.dataset) return;
 
-    const report = {
-        meta: {
-            generated_at: new Date().toISOString(),
-            source: 'pathomap-comparative-pathogen-analysis',
-            source_kind: 'dataset-handoff',
-        },
-        dataset: {
-            pathogens_count: state.dataset.pathogens?.length || 0,
-        },
-        result: state.result,
-    };
+    const report = buildComparativeReport(state.dataset, state.result, state.filters, new Date());
 
     downloadText(
         JSON.stringify(report, null, 2),
         `pathomap-comparative-pathogen-analysis-${timestampSlug()}.json`,
         'application/json;charset=utf-8'
     );
+}
+
+function downloadChartSvg() {
+    const svg = charts.serializeSvg();
+    if (!svg) return;
+    downloadText(svg, `pathomap-comparative-charts-${timestampSlug()}.svg`, 'image/svg+xml;charset=utf-8');
 }
 
 function showWaitingState() {
@@ -247,6 +247,7 @@ function showWaitingState() {
     if (els.tableEmpty) els.tableEmpty.hidden = false;
     els.tablesContent.innerHTML = '';
     els.download.disabled = true;
+    charts.clear('Waiting for data');
     populateSelect(els.pathogen, [], 'All pathogens');
 }
 
@@ -268,8 +269,11 @@ function showDataset(dataset) {
     if (els.tableStatus) els.tableStatus.textContent = '';
     if (els.tableEmpty) els.tableEmpty.hidden = true;
     renderTables(state.result);
+    charts.clearSelection();
+    renderCharts(state.result);
     populateFilters(state.result);
     els.download.disabled = false;
+    if (els.downloadChart) els.downloadChart.disabled = false;
 }
 
 // Initialize
@@ -277,7 +281,9 @@ showWaitingState();
 
 // Bind events
 bindFilters();
+bindVisualSelection();
 els.download?.addEventListener('click', downloadResult);
+els.downloadChart?.addEventListener('click', downloadChartSvg);
 
 // Move the current dataset across module-page nav links, then clear it on
 // arrival. This is a one-shot handoff, not a persistent cache.

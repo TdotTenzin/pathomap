@@ -4,14 +4,20 @@
   Boot:
     1. Use the one-shot dataset handed off from the workspace; otherwise show a waiting state.
     2. Run the pathway analysis module on the loaded dataset.
-    3. Populate stats, filters, and render the tables.
+    3. Populate stats, filters, and render the visual results.
 */
 
 import { initTheme } from '../ui/theme.js';
 import { consumeQueuedDataset, queueDatasetForModule } from '../discovery/dataset-handoff.js';
 import { runDiscovery } from '../discovery/engine.js';
 import { downloadText, timestampSlug } from '../utils/export.js';
-import { pluralize } from '../utils/format.js';
+import {
+  buildPathwayReport,
+  buildPathwayVisualMarkup,
+  filterPathwayView,
+  selectPathwayView,
+} from './pathway-analysis-view.js';
+import { createPathwayCharts } from '../views/pathway-charts.js';
 
 initTheme();
 
@@ -19,7 +25,7 @@ const state = {
     dataset: null,
     datasetOrigin: 'default',
     result: null,
-    filteredRows: [],
+    viewId: 'broad',
     filters: {
         search: '',
         pathway: '',
@@ -31,12 +37,34 @@ const els = {
     pathway: document.getElementById('pa-pathway'),
     reset: document.getElementById('pa-reset'),
     statsStatus: document.getElementById('pa-stats-status'),
+    chartSource: document.getElementById('pa-chart-source'),
+    chartStatus: document.getElementById('pa-chart-status'),
+    chartCanvas: document.getElementById('pa-chart-canvas'),
+    chartEmpty: document.getElementById('pa-chart-empty'),
+    chartLegend: document.getElementById('pa-chart-legend'),
+    chartDetails: document.getElementById('pa-chart-details'),
+    viewTabs: document.getElementById('pa-view-tabs'),
+    downloadChart: document.getElementById('pa-download-chart-svg'),
     tableSource: document.getElementById('pa-table-source'),
     tableStatus: document.getElementById('pa-table-status'),
     tableEmpty: document.getElementById('pa-table-empty'),
     tablesContent: document.getElementById('pa-tables-content'),
     download: document.getElementById('pa-download'),
 };
+
+const charts = createPathwayCharts({
+    canvas: els.chartCanvas,
+    status: els.chartStatus,
+    empty: els.chartEmpty,
+    legend: els.chartLegend,
+    details: els.chartDetails,
+    download: els.downloadChart,
+    onSelect(pathway) {
+        state.filters.pathway = pathway || '';
+        if (els.pathway) els.pathway.value = state.filters.pathway;
+        applyFilters();
+    },
+});
 
 let searchTimer = null;
 
@@ -49,6 +77,10 @@ function setPageStatus(message) {
     if (!els.statsStatus) return;
     els.statsStatus.textContent = message || '';
     els.statsStatus.hidden = !message;
+}
+
+function activeView() {
+    return selectPathwayView(state.result, state.viewId);
 }
 
 function renderStats(result) {
@@ -73,16 +105,16 @@ function renderStats(result) {
 }
 
 function renderSourceNote() {
-    if (!els.tableSource) return;
+    const message = !state.dataset
+        ? 'Source details appear once a dataset is loaded.'
+        : (() => {
+            const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
+            const count = state.dataset?.host_proteins?.length || 0;
+            return `${origin} · Analysis of ${count} host protein(s).`;
+        })();
 
-    if (!state.dataset) {
-        els.tableSource.textContent = 'Source details appear once a dataset is loaded.';
-        return;
-    }
-
-    const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
-    const count = state.dataset?.host_proteins?.length || 0;
-    els.tableSource.textContent = `${origin} · Analysis of ${count} host protein(s).`;
+    if (els.tableSource) els.tableSource.textContent = message;
+    if (els.chartSource) els.chartSource.textContent = message;
 }
 
 function escapeHtml(text) {
@@ -91,37 +123,32 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-function renderTable(table, maxRows = 100) {
-    const visible = (table.rows || []).slice(0, maxRows);
-    const header = (table.columns || []).map((column) => `<th scope="col">${escapeHtml(column.label)}</th>`).join('');
-    const body = visible.map((row) => `
-        <tr>${(table.columns || []).map((column) => `<td>${escapeHtml(row[column.key] ?? '—')}</td>`).join('')}</tr>
-    `).join('');
-    const truncated = (table.rows || []).length > visible.length
-        ? `<p class="pa-table-note">Showing first ${visible.length} of ${table.rows.length} rows.</p>`
-        : '';
-
-    return `
-        <section class="pa-table-section">
-          <h4>${escapeHtml(table.title || 'Results')}</h4>
-          <div class="pa-table-wrap">
-            <table class="pa-table">
-              <thead><tr>${header}</tr></thead>
-              <tbody>${body}</tbody>
-            </table>
-          </div>
-          ${truncated}
-        </section>
-    `;
-}
-
 function renderTables(result) {
     if (!result || !result.tables) {
         els.tablesContent.innerHTML = '';
         return;
     }
 
-    els.tablesContent.innerHTML = result.tables.map((table) => renderTable(table)).join('');
+    els.tablesContent.innerHTML = buildPathwayVisualMarkup(result, {
+        hostProteinCount: state.dataset?.host_proteins?.length || 0,
+    });
+}
+
+function renderCharts(view) {
+    charts.render(view, {
+        filters: state.filters,
+        hostProteinCount: state.dataset?.host_proteins?.length || 0,
+    });
+}
+
+function renderViewTabs() {
+    if (!els.viewTabs) return;
+    const views = state.result?.views || [];
+    els.viewTabs.innerHTML = views.map((view) => `
+        <button type="button" class="tool-btn tool-btn-sm" data-pa-view="${escapeHtml(view.id)}" aria-pressed="${view.id === state.viewId}">
+            ${escapeHtml(view.label)}
+        </button>
+    `).join('');
 }
 
 function populateSelect(select, values, allLabel) {
@@ -157,36 +184,17 @@ function populateFilters(result) {
 }
 
 function applyFilters() {
-    if (!state.result || !state.result.tables) return;
+    if (!state.result || state.result.status !== 'complete') return;
 
-    const primaryTable = state.result.tables[0];
-    if (!primaryTable) return;
+    const view = activeView();
+    if (!view?.tables?.length) return;
 
-    const query = state.filters.search.trim().toLowerCase();
-    const filtered = primaryTable.rows.filter((row) => {
-        const matchesSearch = !query || (
-            row.pathway?.toLowerCase().includes(query) ||
-            row.proteins?.toLowerCase().includes(query)
-        );
-        const matchesPathway = !state.filters.pathway || row.pathway === state.filters.pathway;
-        return matchesSearch && matchesPathway;
-    });
-
-    const filteredTable = {
-        ...primaryTable,
-        rows: filtered,
-    };
-
-    const otherTables = state.result.tables.slice(1);
-    const filteredResult = {
-        ...state.result,
-        tables: [filteredTable, ...otherTables],
-    };
-
+    const filteredResult = filterPathwayView(view, state.filters);
     renderTables(filteredResult);
+    renderCharts(filteredResult);
 
     if (els.tableEmpty) {
-        els.tableEmpty.hidden = filtered.length > 0;
+        els.tableEmpty.hidden = (filteredResult.tables[0]?.rows?.length || 0) > 0;
     }
 }
 
@@ -203,7 +211,30 @@ function clearFilters() {
     els.search?.focus();
 }
 
+function setView(viewId) {
+    const views = state.result?.views || [];
+    if (!views.some((view) => view.id === viewId) || viewId === state.viewId) return;
+
+    state.viewId = viewId;
+    charts.clearSelection();
+    state.filters.pathway = '';
+    if (els.pathway) els.pathway.value = '';
+
+    const view = activeView();
+    renderStats(view);
+    renderViewTabs();
+    populateFilters(view);
+    applyFilters();
+    if (els.tableStatus) els.tableStatus.textContent = '';
+}
+
 function bindFilters() {
+    els.viewTabs?.addEventListener('click', (event) => {
+        const button = event.target?.closest?.('[data-pa-view]');
+        if (!button) return;
+        setView(button.getAttribute('data-pa-view'));
+    });
+
     els.search?.addEventListener('input', (event) => {
         state.filters.search = event.target.value;
         clearTimeout(searchTimer);
@@ -221,23 +252,25 @@ function bindFilters() {
 function downloadResult() {
     if (!state.result || !state.dataset) return;
 
-    const report = {
-        meta: {
-            generated_at: new Date().toISOString(),
-            source: 'pathomap-pathway-analysis',
-            source_kind: 'dataset-handoff',
-        },
-        dataset: {
-            host_proteins_count: state.dataset.host_proteins?.length || 0,
-        },
-        result: state.result,
-    };
+    const report = buildPathwayReport(
+        state.dataset,
+        state.result,
+        state.viewId,
+        state.filters,
+        new Date()
+    );
 
     downloadText(
         JSON.stringify(report, null, 2),
         `pathomap-pathway-analysis-${timestampSlug()}.json`,
         'application/json;charset=utf-8'
     );
+}
+
+function downloadChartSvg() {
+    const svg = charts.serializeSvg();
+    if (!svg) return;
+    downloadText(svg, `pathomap-pathway-charts-${timestampSlug()}.svg`, 'image/svg+xml;charset=utf-8');
 }
 
 function showWaitingState() {
@@ -248,6 +281,8 @@ function showWaitingState() {
     if (els.tableEmpty) els.tableEmpty.hidden = false;
     els.tablesContent.innerHTML = '';
     els.download.disabled = true;
+    charts.clear('Waiting for data');
+    if (els.viewTabs) els.viewTabs.innerHTML = '';
     populateSelect(els.pathway, [], 'All pathways');
 }
 
@@ -263,13 +298,19 @@ function showDataset(dataset) {
         return;
     }
 
-    renderStats(state.result);
+    state.viewId = state.result.views?.[0]?.id || 'broad';
+    state.filters = { search: '', pathway: '' };
+    if (els.search) els.search.value = '';
+    if (els.pathway) els.pathway.value = '';
+
+    const view = activeView();
+    renderStats(view);
     renderSourceNote();
+    renderViewTabs();
     setPageStatus('');
     if (els.tableStatus) els.tableStatus.textContent = '';
-    if (els.tableEmpty) els.tableEmpty.hidden = true;
-    renderTables(state.result);
-    populateFilters(state.result);
+    populateFilters(view);
+    applyFilters();
     els.download.disabled = false;
 }
 
@@ -279,6 +320,7 @@ showWaitingState();
 // Bind events
 bindFilters();
 els.download?.addEventListener('click', downloadResult);
+els.downloadChart?.addEventListener('click', downloadChartSvg);
 
 // Move the current dataset across module-page nav links, then clear it on
 // arrival. This is a one-shot handoff, not a persistent cache.

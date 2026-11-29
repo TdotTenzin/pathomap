@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="../css/layout.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/utilities.css">
+  <link rel="stylesheet" href="../css/protein-network-visuals.css">
 </head>
 <body data-module="protein-network-analysis">
   <nav>
@@ -100,6 +101,28 @@
               </select>
             </label>
           </div>
+        </div>
+
+        <div class="pna-panel pna-charts-panel">
+          <div class="pna-panel-header">
+            <div>
+              <h3>Network Structure Landscapes</h3>
+              <p class="pna-chart-source pna-muted" id="pna-chart-source">Source details appear once a dataset is loaded.</p>
+            </div>
+            <button type="button" class="tool-btn" id="pna-download-chart-svg" disabled>Download SVG</button>
+          </div>
+
+          <div class="pna-chart-toolbar">
+            <p class="pna-chart-status" id="pna-chart-status" role="status">Waiting for data</p>
+          </div>
+
+          <div class="pna-chart-canvas" id="pna-chart-canvas" role="region" tabindex="0" aria-label="Interactive protein network charts. Click a hub bar to inspect that node and filter the node table."></div>
+          <div class="pna-chart-empty" id="pna-chart-empty" hidden>
+            <p>No network nodes to chart.</p>
+            <p class="pna-muted">Reset the filters or load a dataset with interaction records.</p>
+          </div>
+          <div class="pna-chart-legend" id="pna-chart-legend" aria-label="Network chart legend"></div>
+          <div class="pna-chart-details" id="pna-chart-details" aria-live="polite" hidden></div>
         </div>
 
         <div class="pna-panel pna-tables-panel">

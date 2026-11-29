@@ -1,0 +1,246 @@
+/*
+  protein-network-visuals.css - Page-specific component-island treatment for
+  Protein Network Analysis. Loaded after utilities.css so the orbit map can
+  replace the raw result tables without touching shared module styles.
+*/
+
+.pna-island-map {
+  --pna-type-color: var(--color-blue-mid);
+  display: grid;
+  gap: 24px;
+}
+
+.pna-island-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.pna-island-head h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pna-island-note {
+  max-width: 72ch;
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.pna-island-summary {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-alt);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.pna-island-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  justify-items: center;
+  gap: 20px;
+}
+
+.pna-island {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, var(--island-diameter, 14rem));
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 32% 68% 42% 58% / 38% 44% 56% 62%;
+  background: radial-gradient(circle at 42% 32%, var(--color-highlight), var(--color-card) 72%);
+  box-shadow: var(--shadow);
+}
+
+.pna-island-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.pna-island-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.pna-island-count {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.pna-island-orbit {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+}
+
+.pna-island-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 9;
+  width: 11%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--color-blue);
+  box-shadow: 0 0 0 4px var(--color-bg);
+}
+
+.pna-orbit-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--orbit-size, 50%);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(var(--orbit-angle, 0deg));
+  border: 2px solid var(--pna-type-color);
+  border-radius: 50%;
+  z-index: var(--orbit-layer, 1);
+}
+
+.pna-orbit-ring::after {
+  content: "";
+  position: absolute;
+  top: -4%;
+  left: 50%;
+  width: 9%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--pna-type-color);
+  box-shadow: 0 0 0 2px var(--color-card);
+}
+
+.pna-orbit-ring--effector,
+.pna-hub-chip--effector,
+.pna-type-key--effector {
+  --pna-type-color: var(--network-effector);
+}
+
+.pna-orbit-ring--pathogen,
+.pna-hub-chip--pathogen,
+.pna-type-key--pathogen {
+  --pna-type-color: var(--network-pathogen);
+}
+
+.pna-orbit-ring--host-protein,
+.pna-hub-chip--host-protein,
+.pna-type-key--host-protein {
+  --pna-type-color: var(--network-host);
+}
+
+.pna-orbit-ring--target,
+.pna-hub-chip--target,
+.pna-type-key--target {
+  --pna-type-color: var(--network-target);
+}
+
+.pna-orbit-ring--other,
+.pna-hub-chip--other,
+.pna-type-key--other {
+  --pna-type-color: var(--color-blue-mid);
+}
+
+.pna-hub-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pna-hub-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--pna-type-color);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.pna-hub-rank {
+  font-weight: 700;
+  color: var(--pna-type-color);
+}
+
+.pna-hub-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pna-hub-degree {
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.pna-island-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-top: 2px;
+}
+
+.pna-type-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.pna-type-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border: 2px solid var(--pna-type-color);
+  border-radius: 50%;
+  background: var(--pna-type-color);
+}
+
+.pna-type-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+@media (max-width: 640px) {
+  .pna-island-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pna-island {
+    width: 100%;
+    max-width: 20rem;
+  }
+
+  .pna-island-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

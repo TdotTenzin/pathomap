@@ -1,0 +1,215 @@
+/*
+  interaction-visuals.css - page-specific visuals for Interaction Analysis.
+
+  Target resolution uses a triage board: vertical status lanes separated by
+  ruled gutters, class-tagged groups, and compact target tickets. This is
+  deliberately distinct from the card/spectrum grids on Sequence Analysis.
+*/
+
+.ia-resolution-board {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg-alt);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.ia-board-hint {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.ia-board-lanes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(196px, 1fr);
+  gap: 1px;
+  overflow: auto;
+  background: var(--color-border);
+  border-radius: inherit;
+}
+
+.ia-board-empty {
+  margin: 0;
+  padding: 22px 16px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.ia-lane {
+  --lane-accent: var(--color-blue);
+  position: relative;
+  min-width: 0;
+  padding: 10px 10px 16px;
+  background: var(--color-bg-alt);
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent 5px,
+    rgba(127, 127, 127, 0.035) 5px,
+    rgba(127, 127, 127, 0.035) 6px
+  );
+  border-top: 3px solid var(--lane-accent);
+}
+
+.ia-lane--resolved_protein { --lane-accent: var(--color-success); }
+.ia-lane--protein_family { --lane-accent: var(--color-blue); }
+.ia-lane--protein_complex { --lane-accent: var(--network-host); }
+.ia-lane--non_protein { --lane-accent: var(--color-warning); }
+.ia-lane--ambiguous { --lane-accent: var(--network-pathogen); }
+.ia-lane--unresolved { --lane-accent: var(--color-error); }
+.ia-lane--other { --lane-accent: var(--color-text-muted); }
+
+.ia-lane-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed var(--color-border);
+  background: var(--color-bg-alt);
+}
+
+.ia-lane-flag {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--lane-accent);
+  box-shadow: 0 0 0 2px var(--color-bg-alt);
+}
+
+.ia-lane-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text);
+}
+
+.ia-lane-total {
+  margin-left: auto;
+  flex: 0 0 auto;
+  min-width: 20px;
+  padding: 1px 5px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--color-text-muted);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+}
+
+.ia-lane-groups {
+  display: grid;
+  gap: 10px;
+}
+
+.ia-lane-group + .ia-lane-group {
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.ia-lane-group-label {
+  margin: 0 0 6px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-muted);
+}
+
+.ia-lane-group-label::before {
+  content: '# ';
+  color: var(--lane-accent);
+}
+
+.ia-token-list {
+  display: grid;
+  gap: 6px;
+}
+
+.ia-target-token {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 6px 7px;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 1px dashed var(--color-border);
+  border-left: 0;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  box-shadow: inset 3px 0 0 var(--lane-accent);
+  cursor: help;
+}
+
+.ia-target-token:hover,
+.ia-target-token:focus-visible {
+  border-color: var(--lane-accent);
+  outline: none;
+  box-shadow: inset 3px 0 0 var(--lane-accent), 0 0 0 2px var(--focus-ring);
+}
+
+.ia-token-count {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--color-bg);
+  background: var(--lane-accent);
+}
+
+.ia-token-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ia-target-token::after {
+  content: attr(data-detail);
+  grid-column: 1 / -1;
+  display: none;
+  padding: 6px 7px;
+  border: 1px dashed var(--lane-accent);
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-alt);
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.ia-target-token:hover::after,
+.ia-target-token:focus-visible::after {
+  display: block;
+}
+
+.ia-lane-empty {
+  margin: 0;
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-xs);
+}
+
+@media (max-width: 768px) {
+  .ia-board-lanes {
+    grid-auto-columns: minmax(172px, 78vw);
+  }
+}

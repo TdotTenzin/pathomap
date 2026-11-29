@@ -1,0 +1,298 @@
+/* Significance-ladder visuals for the Functional Enrichment result area. */
+
+.fe-ladder-section {
+  margin-bottom: 24px;
+}
+
+.fe-ladder-section:last-child {
+  margin-bottom: 0;
+}
+
+.fe-ladder-section h4 {
+  margin: 16px 0 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.fe-ladder-section:first-child h4 {
+  margin-top: 0;
+}
+
+.fe-ladder-intro,
+.fe-ladder-note {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.fe-ladder-note {
+  margin: 10px 0 0;
+}
+
+.fe-ladder-drawer {
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+}
+
+.fe-ladder-drawer:last-of-type {
+  margin-bottom: 0;
+}
+
+.fe-ladder-drawer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+  background: var(--color-bg-alt);
+}
+
+.fe-ladder-drawer-head::-webkit-details-marker {
+  display: none;
+}
+
+.fe-ladder-drawer-head::after {
+  content: '+';
+  order: 3;
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.fe-ladder-drawer[open] .fe-ladder-drawer-head::after {
+  content: '\2212';
+}
+
+.fe-ladder-drawer-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.fe-ladder-drawer-count {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.fe-ladder-drawer-head:focus-visible,
+.fe-ladder-dot:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+.fe-ladder {
+  --fe-cutoff: 18%;
+  --fe-label-col: minmax(84px, 140px);
+  --fe-value-col: auto;
+  --fe-plot-col: 2;
+  --fe-lane-cols: var(--fe-label-col) minmax(120px, 1fr) var(--fe-value-col);
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.fe-ladder-axis,
+.fe-ladder-lanes {
+  display: grid;
+  grid-template-columns: var(--fe-lane-cols);
+  column-gap: 12px;
+  min-width: 0;
+}
+
+.fe-ladder-axis {
+  height: 22px;
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+}
+
+.fe-ladder-axis-plot {
+  position: relative;
+  grid-column: var(--fe-plot-col);
+  min-width: 0;
+}
+
+.fe-ladder-axis-zero,
+.fe-ladder-axis-max {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.fe-ladder-axis-zero {
+  left: 10%;
+}
+
+.fe-ladder-axis-max {
+  left: 90%;
+}
+
+.fe-ladder-lanes {
+  position: relative;
+  row-gap: 8px;
+}
+
+.fe-ladder-lane {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: var(--fe-lane-cols);
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 0;
+  border-radius: var(--radius);
+  background: var(--color-bg-alt);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.fe-ladder-lane--significant {
+  background: var(--color-highlight);
+  box-shadow: inset 0 0 0 1px var(--color-success);
+}
+
+.fe-ladder-lane-label,
+.fe-ladder-lane-value,
+.fe-ladder-lane-meta {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fe-ladder-lane-label {
+  grid-column: 1;
+  padding-left: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.fe-ladder-lane-value {
+  grid-column: 3;
+  padding-right: 10px;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fe-ladder-track {
+  grid-column: 2;
+  position: relative;
+  height: 26px;
+  min-width: 0;
+}
+
+.fe-ladder-track::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 10%;
+  left: 10%;
+  border-top: 1px solid var(--color-border);
+}
+
+.fe-ladder-stem {
+  position: absolute;
+  top: 50%;
+  left: 10%;
+  width: calc(var(--fe-q) - 10%);
+  border-top: 2px solid var(--color-blue-mid);
+  opacity: 0.65;
+}
+
+.fe-ladder-dot {
+  position: absolute;
+  top: 50%;
+  left: var(--fe-q);
+  width: var(--fe-dot);
+  height: var(--fe-dot);
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--color-card);
+  border-radius: 50%;
+  background: var(--color-blue-mid);
+  box-shadow: 0 0 0 1px var(--color-border);
+  cursor: help;
+}
+
+.fe-ladder-dot--significant {
+  background: var(--color-success);
+  box-shadow: 0 0 0 1px var(--color-success);
+}
+
+.fe-ladder-dot--tested {
+  background: var(--color-blue-mid);
+}
+
+.fe-ladder-lane-meta {
+  grid-column: 1 / -1;
+  padding: 0 10px;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.fe-ladder-lane-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 2px;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.fe-ladder-cutoff {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--fe-cutoff);
+  border-left: 2px dashed var(--color-error);
+  pointer-events: none;
+}
+
+.fe-ladder-cutoff-label {
+  position: absolute;
+  top: 0;
+  left: calc(var(--fe-cutoff) + 4px);
+  max-width: calc(100% - var(--fe-cutoff) - 8px);
+  padding: 0 4px;
+  background: var(--color-card);
+  color: var(--color-error);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (max-width: 700px) {
+  .fe-ladder {
+    --fe-label-col: minmax(0, 1fr);
+    --fe-value-col: auto;
+    --fe-plot-col: 1;
+    --fe-lane-cols: minmax(0, 1fr) auto;
+    padding: 10px;
+  }
+
+  .fe-ladder-lane-label {
+    grid-column: 1 / -1;
+  }
+
+  .fe-ladder-track {
+    grid-column: 1;
+  }
+
+  .fe-ladder-lane-value {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 420px) {
+  .fe-ladder-drawer-count,
+  .fe-ladder-lane-value {
+    white-space: normal;
+  }
+
+  .fe-ladder-lane-value {
+    text-align: right;
+  }
+}

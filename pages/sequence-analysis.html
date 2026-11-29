@@ -113,6 +113,36 @@
           </div>
         </div>
 
+        <div class="sa-panel sa-charts-panel">
+          <div class="sa-panel-header">
+            <div>
+              <h3>Sequence Landscapes</h3>
+              <p class="sa-chart-source sa-muted" id="sa-chart-source">Source details appear once a dataset is loaded.</p>
+            </div>
+            <div class="sa-download-actions">
+              <button type="button" class="tool-btn" id="sa-download-chart-svg" disabled>Download SVG</button>
+            </div>
+          </div>
+
+          <div class="sa-chart-toolbar">
+            <p class="sa-chart-status" id="sa-chart-status" role="status">Waiting for data</p>
+            <div class="sa-chart-metrics" id="sa-chart-metrics" aria-label="Distribution metric">
+              <button type="button" class="tool-btn tool-btn-sm" data-sa-metric="sequence_length" aria-pressed="true">Length</button>
+              <button type="button" class="tool-btn tool-btn-sm" data-sa-metric="molecular_weight_da" aria-pressed="false">MW</button>
+              <button type="button" class="tool-btn tool-btn-sm" data-sa-metric="isoelectric_point" aria-pressed="false">pI</button>
+              <button type="button" class="tool-btn tool-btn-sm" data-sa-metric="gravy_score" aria-pressed="false">GRAVY</button>
+            </div>
+          </div>
+
+          <div class="sa-chart-canvas" id="sa-chart-canvas" role="region" tabindex="0" aria-label="Interactive sequence charts. Use the metric buttons to change the distribution, and click a scatter point to inspect an effector."></div>
+          <div class="sa-chart-empty" id="sa-chart-empty" hidden>
+            <p>No sequences to chart.</p>
+            <p class="sa-muted">Reset the filters or load a dataset with effector sequences.</p>
+          </div>
+          <div class="sa-chart-legend" id="sa-chart-legend" aria-label="Sequence chart legend"></div>
+          <div class="sa-chart-details" id="sa-chart-details" aria-live="polite" hidden></div>
+        </div>
+
         <div class="sa-panel sa-tables-panel">
           <div class="sa-panel-header">
             <div>

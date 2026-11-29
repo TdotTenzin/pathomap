@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="../css/layout.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/utilities.css">
+  <link rel="stylesheet" href="../css/host-response-visuals.css">
 </head>
 <body data-module="host-response-analysis">
   <nav>
@@ -96,6 +97,28 @@
               </select>
             </label>
           </div>
+        </div>
+
+        <div class="hra-panel hra-charts-panel">
+          <div class="hra-panel-header">
+            <div>
+              <h3>Host Response Landscapes</h3>
+              <p class="hra-chart-source hra-muted" id="hra-chart-source">Source details appear once a dataset is loaded.</p>
+            </div>
+            <button type="button" class="tool-btn" id="hra-download-chart-svg" disabled>Download SVG</button>
+          </div>
+
+          <div class="hra-chart-toolbar">
+            <p class="hra-chart-status" id="hra-chart-status" role="status">Waiting for data</p>
+          </div>
+
+          <div class="hra-chart-canvas" id="hra-chart-canvas" role="region" tabindex="0" aria-label="Interactive host response annotation charts. Click a process bar to inspect it and filter the process table."></div>
+          <div class="hra-chart-empty" id="hra-chart-empty" hidden>
+            <p>No host processes to chart.</p>
+            <p class="hra-muted">Reset the filters or load a dataset with host process annotations and interactions.</p>
+          </div>
+          <div class="hra-chart-legend" id="hra-chart-legend" aria-label="Host response chart legend"></div>
+          <div class="hra-chart-details" id="hra-chart-details" aria-live="polite" hidden></div>
         </div>
 
         <div class="hra-panel hra-tables-panel">

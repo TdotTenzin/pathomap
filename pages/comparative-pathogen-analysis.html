@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="../css/layout.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/utilities.css">
+  <link rel="stylesheet" href="../css/comparative-visuals.css">
 </head>
 <body data-module="comparative-pathogen-analysis">
   <nav>
@@ -100,6 +101,28 @@
               </select>
             </label>
           </div>
+        </div>
+
+        <div class="cpa-panel cpa-charts-panel">
+          <div class="cpa-panel-header">
+            <div>
+              <h3>Pathogen Comparison Landscapes</h3>
+              <p class="cpa-chart-source cpa-muted" id="cpa-chart-source">Source details appear once a dataset is loaded.</p>
+            </div>
+            <button type="button" class="tool-btn" id="cpa-download-chart-svg" disabled>Download SVG</button>
+          </div>
+
+          <div class="cpa-chart-toolbar">
+            <p class="cpa-chart-status" id="cpa-chart-status" role="status">Waiting for data</p>
+          </div>
+
+          <div class="cpa-chart-canvas" id="cpa-chart-canvas" role="region" tabindex="0" aria-label="Interactive pathogen comparison charts. Click a repertoire bar or similarity row to filter that pathogen."></div>
+          <div class="cpa-chart-empty" id="cpa-chart-empty" hidden>
+            <p>No pathogen repertoires to chart.</p>
+            <p class="cpa-muted">Reset the filters or load a dataset with at least two pathogens.</p>
+          </div>
+          <div class="cpa-chart-legend" id="cpa-chart-legend" aria-label="Comparison chart legend"></div>
+          <div class="cpa-chart-details" id="cpa-chart-details" aria-live="polite" hidden></div>
         </div>
 
         <div class="cpa-panel cpa-tables-panel">

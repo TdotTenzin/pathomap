@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { runDiscovery } from '../js/discovery/engine.js';
 import { renderResultDetails } from '../js/ui/module-view.js';
 import {
+  buildCompositionData,
+  buildCompositionSpectrumMarkup,
+  buildDistributionData,
+  buildFingerprintMarkup,
+  buildGroupProfileMarkup,
+  buildMissingSequencesMarkup,
   buildReport,
+  defaultProfileGroup,
+  buildScatterData,
   featureMatrixCsv,
+  featureRowsFromResult,
   filterResult,
   unavailableMessage,
 } from '../js/pages/sequence-analysis-view.js';
@@ -63,6 +73,114 @@ test('sequence module publishes composition, stable IDs, and explicit missing re
   assert.deepEqual(missing, [{ effector: 'Effector C', pathogen: 'Salmonella', reason: 'Missing sequence' }]);
 });
 
+test('fingerprint markup renders selectable cards with residue strips', () => {
+  const result = sequenceResult();
+  const features = table(result, 'Per-effector features');
+  const escaped = {
+    ...features,
+    rows: features.rows.map((row, index) => (
+      index === 0
+        ? { ...row, entity_id: 'E&1', effector: '<Effector A>' }
+        : row
+    )),
+  };
+
+  const markup = buildFingerprintMarkup(escaped, 'E&1');
+
+  assert.match(markup, /Per-effector fingerprints/);
+  assert.equal(markup.match(/sa-fp-card(?: |")/g).length, 2);
+  assert.equal(markup.match(/sa-fp-residue sa-fp-residue--/g).length, 40);
+  assert.equal(markup.match(/sa-fp-residue-value/g).length, 40);
+  assert.match(markup, /data-fingerprint-id="E&amp;1"/);
+  assert.match(markup, /class="sa-fp-card sa-fp-card--tone-\d+ is-selected"/);
+  assert.match(markup, /sa-fp-chip">Intracellular</);
+  assert.match(markup, /&lt;Effector A&gt;/);
+  assert.doesNotMatch(markup, /<Effector A>/);
+  assert.doesNotMatch(markup, /<table|<details|View raw/);
+});
+
+test('summary tables render as profile, spectrum, and watchlist visuals', () => {
+  const result = sequenceResult();
+  const rows = featureRowsFromResult(result);
+
+  const profile = buildGroupProfileMarkup(rows, 'phenotype');
+  assert.match(profile, /Group averages/);
+  assert.match(profile, /id="sa-profile-group"/);
+  assert.equal(defaultProfileGroup(rows), 'phenotype');
+  assert.equal(profile.match(/sa-profile-card sa-fp-card--tone-/g).length, 2);
+  assert.match(profile, /23\.0/);
+  assert.match(profile, /Extracellular/);
+
+  const spectrum = buildCompositionSpectrumMarkup(rows, 'phenotype');
+  assert.match(spectrum, /Amino acid spectrum/);
+  assert.match(spectrum, /id="aa-spectrum-group"/);
+  assert.equal(spectrum.match(/sa-spectrum-card sa-fp-card--tone-/g).length, 2);
+  assert.equal(spectrum.match(/sa-aa-column sa-aa-column--/g).length, 40);
+  assert.match(spectrum, /sa-aa-column--hydrophobic/);
+  assert.match(spectrum, /sa-aa-spectrum-scroll/);
+  assert.match(spectrum, /Intracellular/);
+  assert.match(spectrum, /Extracellular/);
+
+  const missing = buildMissingSequencesMarkup({
+    rows: [
+      { effector: 'CatB', pathogen: 'Bacillus anthracis', reason: 'Missing sequence' },
+      { effector: 'VceA', pathogen: 'Brucella abortus', reason: 'Missing sequence' },
+      { effector: 'VceC', pathogen: 'Brucella abortus', reason: 'Missing sequence' },
+    ],
+  });
+  assert.match(missing, /Missing sequence watchlist/);
+  assert.equal(missing.match(/sa-missing-card/g).length, 2);
+  assert.match(missing, /Brucella abortus/);
+  assert.match(missing, /VceC/);
+  assert.doesNotMatch(profile + spectrum + missing, /<table|<details|View raw/);
+});
+
+test('curated sequences get multiple categorical average cards', () => {
+  const raw = JSON.parse(readFileSync(new URL('../data/pathomap-dataset.json', import.meta.url), 'utf8'));
+  const result = runDiscovery(raw).modules.find((module) => module.id === 'sequence-analysis');
+  const rows = featureRowsFromResult(result);
+
+  assert.equal(defaultProfileGroup(rows), 'type_class');
+  const byClass = buildGroupProfileMarkup(rows, 'type_class');
+  assert.ok(byClass.match(/sa-profile-card sa-fp-card--tone-/g).length >= 8);
+  assert.match(byClass, /Surface Protein/);
+  assert.match(byClass, /id="sa-profile-group"/);
+
+  const byMechanism = buildGroupProfileMarkup(rows, 'mechanism_class');
+  assert.ok(byMechanism.match(/sa-profile-card sa-fp-card--tone-/g).length >= 10);
+  assert.match(byMechanism, /Membrane Disruption/);
+
+  const spectrum = buildCompositionSpectrumMarkup(rows, 'type_class');
+  assert.ok(spectrum.match(/sa-spectrum-card sa-fp-card--tone-/g).length >= 8);
+  assert.equal(spectrum.match(/sa-aa-column sa-aa-column--/g).length >= 160, true);
+  assert.match(spectrum, /id="aa-spectrum-group"/);
+  assert.match(spectrum, /Surface Protein/);
+
+  const cards = buildFingerprintMarkup({ rows }, '', 'type_class');
+  assert.match(cards, /sa-fp-chip">Surface Protein</);
+  assert.doesNotMatch(cards, /sa-fp-chip">Unlabelled</);
+});
+
+test('categorical group labels capitalise plain lowercase values', () => {
+  const baseRows = featureRowsFromResult(sequenceResult());
+  const rows = [baseRows[0], baseRows[1], { ...baseRows[0], entity_id: 'E3' }].map((row, index) => ({
+    ...row,
+    type_class: ['toxin', 'adhesin', 'enzyme'][index],
+  }));
+
+  const markup = buildGroupProfileMarkup(rows, 'type_class');
+  assert.match(markup, /Toxin/);
+  assert.match(markup, /Adhesin/);
+  assert.match(markup, /Enzyme/);
+  assert.doesNotMatch(markup, />toxin</);
+
+  const cards = buildFingerprintMarkup({ rows }, '', 'type_class');
+  assert.match(cards, /sa-fp-chip">Toxin</);
+  assert.match(cards, /sa-fp-chip">Adhesin</);
+  assert.match(cards, /sa-fp-chip">Enzyme</);
+  assert.doesNotMatch(cards, /sa-fp-chip">Unlabelled</);
+});
+
 test('filters update every table, not just the per-effector table', () => {
   const result = sequenceResult();
   const filtered = filterResult(result, { phenotype: 'intracellular' });
@@ -115,4 +233,44 @@ test('unavailable results show exact reasons and escaped detail markup', () => {
   assert.match(markup, /Longest effector: &lt;b&gt;A&lt;\/b&gt;/);
   assert.doesNotMatch(markup, /<b>|<sequence>/);
   assert.doesNotMatch(markup, /data-result-details="notes"/);
+});
+
+test('chart helpers bin filtered features and expose selection data', () => {
+  const result = sequenceResult();
+  const filtered = filterResult(result, { pathogen: 'Salmonella' });
+  const rows = featureRowsFromResult(filtered);
+
+  assert.equal(rows.length, 1);
+
+  const distribution = buildDistributionData(rows, 'sequence_length', 6);
+  assert.equal(distribution.total, 1);
+  assert.equal(distribution.bins.length, 6);
+  assert.deepEqual(distribution.phenotypes, ['intracellular']);
+  assert.equal(distribution.bins.filter((bin) => bin.count > 0).length, 1);
+  assert.equal(distribution.mean, 23);
+  assert.equal(distribution.median, 23);
+
+  const scatter = buildScatterData(rows);
+  assert.equal(scatter.points.length, 1);
+  assert.equal(scatter.points[0].id, 'E1');
+  assert.equal(scatter.points[0].phenotype, 'intracellular');
+  assert.ok(scatter.xDomain.max > scatter.xDomain.min);
+  assert.ok(scatter.yDomain.max > scatter.yDomain.min);
+
+  const composition = buildCompositionData(rows);
+  assert.equal(composition.total, 23);
+  assert.equal(composition.residues.length, 20);
+});
+
+test('chart helpers return empty models without feature rows', () => {
+  const distribution = buildDistributionData([], 'gravy_score');
+  const scatter = buildScatterData([]);
+  const composition = buildCompositionData([]);
+
+  assert.equal(distribution.total, 0);
+  assert.deepEqual(distribution.phenotypes, []);
+  assert.equal(scatter.points.length, 0);
+  assert.deepEqual(scatter.xDomain, { min: 0, max: 1 });
+  assert.equal(composition.total, 0);
+  assert.ok(composition.residues.every((residue) => residue.fraction === 0));
 });

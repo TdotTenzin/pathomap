@@ -286,6 +286,33 @@ function makeView() {
     return { ...elements, view };
 }
 
+function readViewport(viewport) {
+    const match = viewport
+        .getAttribute('transform')
+        .match(/translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+)\)/);
+    return { x: Number(match[1]), y: Number(match[2]), zoom: Number(match[3]) };
+}
+
+function readNodePoints(svg) {
+    return svg.querySelectorAll('.ia-node').map((node) => {
+        const match = node.getAttribute('transform').match(/translate\(([-\d.]+) ([-\d.]+)\)/);
+        return { x: Number(match[1]), y: Number(match[2]) };
+    });
+}
+
+function projectedBounds(svg, viewportTransform) {
+    const points = readNodePoints(svg).map((point) => ({
+        x: viewportTransform.x + point.x * viewportTransform.zoom,
+        y: viewportTransform.y + point.y * viewportTransform.zoom,
+    }));
+    return {
+        minX: Math.min(...points.map((point) => point.x)),
+        maxX: Math.max(...points.map((point) => point.x)),
+        minY: Math.min(...points.map((point) => point.y)),
+        maxY: Math.max(...points.map((point) => point.y)),
+    };
+}
+
 test('full curated network renders, fits, labels, selects, filters and exports', async () => {
     const { canvas, controls, details, status, view } = makeView();
     const filtered = filterNetwork(model, {});
@@ -376,4 +403,84 @@ test('full curated network renders, fits, labels, selects, filters and exports',
     assert.equal((exported.match(/data-edge-id=/g) || []).length, filtered.interactionEdges.length);
     assert.ok(!exported.includes('class="ia-edge-hit"'));
     assert.ok(!exported.includes('is-label-hidden'));
+});
+
+test('drag release refits the settled graph without clipping nodes', () => {
+    const { canvas, view } = makeView();
+    const filtered = filterNetwork(model, {});
+    view.render(dataset, model, filtered);
+    flushFrames();
+
+    const svg = canvas.querySelector('.ia-network-svg');
+    const viewport = svg.querySelector('.ia-viewport');
+    const overviewZoom = readViewport(viewport).zoom;
+    const dragNode = svg.querySelectorAll('.ia-node')[1];
+
+    canvas.dispatch('pointerdown', {
+        target: dragNode,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        clientX: 300,
+        clientY: 300,
+        preventDefault() {},
+    });
+    canvas.dispatch('pointermove', { pointerId: 1, clientX: 340, clientY: 320 });
+    canvas.dispatch('pointerup', { pointerId: 1, clientX: 340, clientY: 320 });
+    flushFrames();
+
+    const settled = readViewport(viewport);
+    const bounds = projectedBounds(svg, settled);
+    assert.ok(settled.zoom <= overviewZoom + 1e-6, 'post-drag settle restores true fit instead of cropping');
+    assert.ok(bounds.minX >= 0 && bounds.minY >= 0, 'no nodes are clipped at the top or left');
+    assert.ok(
+        bounds.maxX <= canvas.clientWidth && bounds.maxY <= canvas.clientHeight,
+        'no nodes are clipped at the bottom or right'
+    );
+});
+
+test('panning reaches cropped content at zoom above fit', () => {
+    const { canvas, view } = makeView();
+    const filtered = filterNetwork(model, {});
+    view.render(dataset, model, filtered);
+    flushFrames();
+
+    const svg = canvas.querySelector('.ia-network-svg');
+    const viewport = svg.querySelector('.ia-viewport');
+    const background = svg.querySelector('.ia-network-background');
+    const initialZoom = readViewport(viewport).zoom;
+    for (let index = 0; index < 3; index += 1) {
+        canvas.dispatch('wheel', {
+            deltaY: -120,
+            clientX: 450,
+            clientY: 290,
+            preventDefault() {},
+        });
+    }
+    flushFrames();
+    assert.ok(readViewport(viewport).zoom > initialZoom, 'zoom moved above the overview fit');
+
+    const pan = (pointerId, fromX, fromY, toX, toY) => {
+        canvas.dispatch('pointerdown', {
+            target: background,
+            pointerId,
+            pointerType: 'mouse',
+            button: 0,
+            clientX: fromX,
+            clientY: fromY,
+            preventDefault() {},
+        });
+        canvas.dispatch('pointermove', { pointerId, clientX: toX, clientY: toY });
+        canvas.dispatch('pointerup', { pointerId, clientX: toX, clientY: toY });
+    };
+
+    pan(2, 0, 0, 900, 580);
+    const topLeft = projectedBounds(svg, readViewport(viewport));
+    assert.ok(topLeft.minX >= 0 && topLeft.minX < 120, 'leftmost content is reachable');
+    assert.ok(topLeft.minY >= 0 && topLeft.minY < 120, 'topmost content is reachable');
+
+    pan(3, 900, 580, 0, 0);
+    const bottomRight = projectedBounds(svg, readViewport(viewport));
+    assert.ok(bottomRight.maxX <= canvas.clientWidth && bottomRight.maxX > canvas.clientWidth - 120, 'rightmost content is reachable');
+    assert.ok(bottomRight.maxY <= canvas.clientHeight && bottomRight.maxY > canvas.clientHeight - 120, 'bottommost content is reachable');
 });

@@ -22,6 +22,7 @@ import {
     edgePath,
     fitTransform,
     graphWorldSize,
+    networkContentBounds,
     networkZoomRange,
     seedOrganicPositions,
     selectVisibleLabels,
@@ -31,9 +32,6 @@ import {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const NODE_RADIUS = 9;
 const PAN_THRESHOLD = 4;
-const PAN_LIMIT_X = 280;
-const PAN_LIMIT_Y = 220;
-const PAN_CAP_SCALE = 0.576;
 const PROGRESSIVE_BATCH = 80;
 const LARGE_GRAPH_NODES = 180;
 const LARGE_GRAPH_TICK_LIMIT = 120;
@@ -165,7 +163,8 @@ export function createNetworkView({
     let viewport = null;
     let transform = { zoom: 1, x: 0, y: 0 };
     let zoomRange = { minZoom: 0.08, maxZoom: 8 };
-    let panOrigin = { x: 0, y: 0 };
+    let viewTouched = false;
+    let pendingDragRefit = false;
     let contentSize = { width: 1000, height: 700 };
     let gesture = null;
     let resizeTimer = null;
@@ -696,10 +695,21 @@ export function createNetworkView({
     }
 
     function clampTransform() {
-        const limitX = Math.min(PAN_LIMIT_X, Math.max(120, contentSize.width * 0.28)) * PAN_CAP_SCALE;
-        const limitY = Math.min(PAN_LIMIT_Y, Math.max(90, contentSize.height * 0.24)) * PAN_CAP_SCALE;
-        transform.x = clamp(transform.x, panOrigin.x - limitX, panOrigin.x + limitX);
-        transform.y = clamp(transform.y, panOrigin.y - limitY, panOrigin.y + limitY);
+        const bounds = layout ? networkContentBounds(layout.bodies) : null;
+        if (!bounds) return;
+        // Keep the transformed content reachable instead of clamping around a
+        // fixed origin. At zoom-above-fit this is what lets users pan to nodes
+        // that the readability floor intentionally leaves off-screen.
+        const margin = 12;
+        // Bounds are ordered from "rightmost content visible" to "leftmost
+        // content visible". When the graph is narrower than the viewport the
+        // order flips, so centre it instead of clamping.
+        const minX = contentSize.width - margin - bounds.maxX * transform.zoom;
+        const maxX = margin - bounds.minX * transform.zoom;
+        const minY = contentSize.height - margin - bounds.maxY * transform.zoom;
+        const maxY = margin - bounds.minY * transform.zoom;
+        transform.x = minX <= maxX ? clamp(transform.x, minX, maxX) : (minX + maxX) / 2;
+        transform.y = minY <= maxY ? clamp(transform.y, minY, maxY) : (minY + maxY) / 2;
     }
 
     function clearPointerFocus() {
@@ -723,37 +733,37 @@ export function createNetworkView({
     }
 
     function zoomBy(factor, anchor = null) {
+        viewTouched = true;
         const nextZoom = clamp(transform.zoom * factor, zoomRange.minZoom, zoomRange.maxZoom);
         if (nextZoom === transform.zoom) return;
-        // Anchor in SVG user space: screen = translate + zoom * graph.
-        // Keeping the translate untouched by pan bounds here makes the
-        // transform exactly reversible, so zoom in/out cycles cannot drift.
+        // Anchor in SVG user space: screen = translate + zoom * graph. Pan
+        // bounds are applied on pan only, so zoom in/out cycles stay reversible.
         const anchorX = anchor?.x ?? contentSize.width / 2;
         const anchorY = anchor?.y ?? contentSize.height / 2;
         const ratio = nextZoom / transform.zoom;
         transform.x = anchorX - (anchorX - transform.x) * ratio;
         transform.y = anchorY - (anchorY - transform.y) * ratio;
         transform.zoom = nextZoom;
-        // Anchored zoom moves the translate far from the old pan window. Rebase
-        // it here, otherwise the next pan snaps back into the stale bounds.
-        panOrigin = { x: transform.x, y: transform.y };
         applyTransform();
     }
 
-    function fitToScreen() {
+    function fitToScreen({ trueFit = false } = {}) {
         if (!layout) return;
-        zoomRange = networkZoomRange(layout.bodies, contentSize.width, contentSize.height, 26);
+        const options = { spacingFloor: !trueFit };
+        zoomRange = networkZoomRange(layout.bodies, contentSize.width, contentSize.height, 26, options);
         transform = fitTransform(layout.bodies, contentSize.width, contentSize.height, 26, {
+            ...options,
             minZoom: zoomRange.minZoom,
         });
-        panOrigin = { x: transform.x, y: transform.y };
         applyTransform();
     }
 
     function resetNetworkView() {
         layout?.reset();
         updatePositions();
-        fitToScreen();
+        viewTouched = false;
+        pendingDragRefit = false;
+        fitToScreen({ trueFit: true });
         if (!progressiveTasks.length && progressiveFrame === null) startAnimation();
     }
 
@@ -822,6 +832,8 @@ export function createNetworkView({
             layout = null;
             sharedHosts = new Map();
             gesture = null;
+            viewTouched = false;
+            pendingDragRefit = false;
             suppressClick = false;
             renderKey = null;
             selectionKey = null;
@@ -854,6 +866,8 @@ export function createNetworkView({
         cancelProgressive();
         layout = null;
         gesture = null;
+        viewTouched = false;
+        pendingDragRefit = false;
         nodeElements = new Map();
         nodeRecords = [];
         labelRecords = [];
@@ -1236,6 +1250,10 @@ export function createNetworkView({
             // Refresh only once the simulation has settled or been capped.
             if (!active || animationTicks >= tickLimit) {
                 refreshLabels(true);
+                if (pendingDragRefit) {
+                    pendingDragRefit = false;
+                    if (!viewTouched) fitToScreen({ trueFit: true });
+                }
                 return;
             }
             animationFrame = requestAnimationFrame(step);
@@ -1287,7 +1305,7 @@ export function createNetworkView({
             if (event.key === 'f' || event.key === 'F') {
                 if (svg) {
                     event.preventDefault();
-                    fitToScreen();
+                    fitToScreen({ trueFit: true });
                 }
                 return;
             }
@@ -1307,6 +1325,7 @@ export function createNetworkView({
             if (panSteps[event.key]) {
                 if (!svg) return;
                 event.preventDefault();
+                viewTouched = true;
                 const step = event.shiftKey ? 120 : 40;
                 transform.x += panSteps[event.key][0] * step;
                 transform.y += panSteps[event.key][1] * step;
@@ -1384,6 +1403,7 @@ export function createNetworkView({
                     // curated graph.
                 } else {
                     // Edges and background both pan the whole network.
+                    viewTouched = true;
                     canvas.classList.add('is-panning');
                 }
             }
@@ -1424,6 +1444,7 @@ export function createNetworkView({
                     finished.group.classList.remove('is-dragging');
                     canvas.classList.remove('is-dragging-node');
                     if (layout) layout.release(finished.id, finished.vx, finished.vy);
+                    pendingDragRefit = true;
                     startAnimation();
                 } else {
                     canvas.classList.remove('is-panning');
@@ -1481,7 +1502,7 @@ export function createNetworkView({
             const action = event.target.closest('[data-network-action]')?.dataset.networkAction;
             if (action === 'zoom-in') zoomBy(1.18);
             if (action === 'zoom-out') zoomBy(0.85);
-            if (action === 'fit') fitToScreen();
+            if (action === 'fit') fitToScreen({ trueFit: true });
             if (action === 'reset') resetNetworkView();
             if (action === 'toggle-details') toggleDetails();
             if (action === 'settle') {
@@ -1507,7 +1528,7 @@ export function createNetworkView({
             }
             // Reuse the settled graph; rebuilding/reseeding on every panel
             // resize is expensive and makes collapse feel laggy.
-            fitToScreen();
+            fitToScreen({ trueFit: true });
         }, 120);
     };
     if (canvas && typeof ResizeObserver !== 'undefined') {

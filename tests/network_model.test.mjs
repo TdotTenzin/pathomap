@@ -513,6 +513,11 @@ test('fit transform raises zoom to keep typical neighbours readable', () => {
 
     assert.ok(transform.zoom > range.fit, `zoom ${transform.zoom} should exceed fit ${range.fit}`);
     assert.ok(10 * transform.zoom >= 17.9, `screen spacing ${10 * transform.zoom} is too small`);
+
+    const trueFit = fitTransform(bodies, 900, 590, 26, { spacingFloor: false });
+    const trueRange = networkZoomRange(bodies, 900, 590, 26, { spacingFloor: false });
+    assert.ok(Math.abs(trueFit.zoom - range.fit) < 1e-9, 'true fit ignores the spacing floor');
+    assert.ok(trueRange.minZoom < range.minZoom, 'true fit zoom range is not raised by spacing');
 });
 
 function syntheticNetwork(nodeCount, edgeCount) {

@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="../css/layout.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/utilities.css">
+  <link rel="stylesheet" href="../css/pathway-visuals.css">
 </head>
 <body data-module="pathway-analysis">
   <nav>
@@ -100,6 +101,29 @@
               </select>
             </label>
           </div>
+        </div>
+
+        <div class="pa-panel pa-charts-panel">
+          <div class="pa-panel-header">
+            <div>
+              <h3>Pathway Landscapes</h3>
+              <p class="pa-chart-source pa-muted" id="pa-chart-source">Source details appear once a dataset is loaded.</p>
+            </div>
+            <button type="button" class="tool-btn" id="pa-download-chart-svg" disabled>Download SVG</button>
+          </div>
+
+          <div class="pa-chart-toolbar">
+            <p class="pa-chart-status" id="pa-chart-status" role="status">Waiting for data</p>
+            <div class="pa-view-tabs" id="pa-view-tabs" role="group" aria-label="Pathway detail level"></div>
+          </div>
+
+          <div class="pa-chart-canvas" id="pa-chart-canvas" role="region" tabindex="0" aria-label="Interactive pathway charts. Use the annotation view buttons to switch detail level, and click a pathway bar to inspect or filter its proteins."></div>
+          <div class="pa-chart-empty" id="pa-chart-empty" hidden>
+            <p>No pathways to chart.</p>
+            <p class="pa-muted">Reset the filters or load a dataset with host protein pathway annotations.</p>
+          </div>
+          <div class="pa-chart-legend" id="pa-chart-legend" aria-label="Pathway chart legend"></div>
+          <div class="pa-chart-details" id="pa-chart-details" aria-live="polite" hidden></div>
         </div>
 
         <div class="pa-panel pa-tables-panel">

@@ -4,7 +4,7 @@
   Standalone page for one analysis module. Uploaded data is analyzed in this
   page only; no dataset is restored from a previous session.
 
-  Script: js/pages/module-page.js (body[data-module] selects the module).
+  Script: js/pages/functional-enrichment.js (one-shot dataset handoff).
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="../css/layout.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/utilities.css">
+  <link rel="stylesheet" href="../css/enrichment-visuals.css">
 </head>
 <body data-module="functional-enrichment">
   <nav>
@@ -108,6 +109,28 @@
               </select>
             </label>
           </div>
+        </div>
+
+        <div class="fe-panel fe-charts-panel">
+          <div class="fe-panel-header">
+            <div>
+              <h3>Enrichment Landscapes</h3>
+              <p class="fe-chart-source fe-muted" id="fe-chart-source">Source details appear once a dataset is loaded.</p>
+            </div>
+            <button type="button" class="tool-btn" id="fe-download-chart-svg" disabled>Download SVG</button>
+          </div>
+
+          <div class="fe-chart-toolbar">
+            <p class="fe-chart-status" id="fe-chart-status" role="status">Waiting for data</p>
+          </div>
+
+          <div class="fe-chart-canvas" id="fe-chart-canvas" role="region" tabindex="0" aria-label="Interactive enrichment charts. Click a ranked term to inspect it and filter its pathway."></div>
+          <div class="fe-chart-empty" id="fe-chart-empty" hidden>
+            <p>No enrichment results to chart.</p>
+            <p class="fe-muted">Reset the filters or load a dataset with at least two annotated host proteins and interactions.</p>
+          </div>
+          <div class="fe-chart-legend" id="fe-chart-legend" aria-label="Enrichment chart legend"></div>
+          <div class="fe-chart-details" id="fe-chart-details" aria-live="polite" hidden></div>
         </div>
 
         <div class="fe-panel fe-tables-panel">

@@ -15,14 +15,18 @@ function makeElement(id = '') {
     className: '',
     children: [],
     listeners: {},
+    attributes: {},
     addEventListener(type, handler) { this.listeners[type] = handler; },
     appendChild(child) { this.children.push(child); return child; },
     replaceChildren(...children) { this.children = children; },
+    querySelectorAll() { return []; },
+    contains() { return false; },
+    closest() { return null; },
     get options() { return this.children; },
     focus() {},
-    setAttribute() {},
-    removeAttribute() {},
-    getAttribute() { return null; },
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    removeAttribute(name) { delete this.attributes[name]; },
+    getAttribute(name) { return this.attributes[name] ?? null; },
   };
 }
 
@@ -30,6 +34,8 @@ const ids = [
   'sa-search', 'sa-pathogen', 'sa-phenotype', 'sa-reset',
   'sa-stats-status', 'sa-table-source', 'sa-table-status', 'sa-table-empty',
   'sa-tables-content', 'sa-result-details', 'sa-download', 'sa-download-csv',
+  'sa-chart-source', 'sa-chart-status', 'sa-chart-canvas', 'sa-chart-empty',
+  'sa-chart-legend', 'sa-chart-details', 'sa-chart-metrics', 'sa-download-chart-svg',
 ];
 const elements = new Map(ids.map((id) => [id, makeElement(id)]));
 const memory = new Map();
@@ -49,8 +55,10 @@ globalThis.document = {
   querySelector: () => null,
   querySelectorAll: () => [],
   createElement: (tag) => makeElement(tag),
+  createElementNS: (_namespace, tag) => makeElement(tag),
   body: makeElement('body'),
 };
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
 
 test('an insufficient dataset shows exact engine reasons on the sequence page', async () => {
   queueDatasetForModule({ effectors: [] });
@@ -71,4 +79,8 @@ test('an insufficient dataset shows exact engine reasons on the sequence page', 
   assert.equal(elements.get('sa-table-empty').hidden, false);
   assert.equal(elements.get('sa-download').disabled, true);
   assert.equal(elements.get('sa-download-csv').disabled, true);
+  assert.equal(elements.get('sa-chart-status').textContent, expected);
+  assert.match(elements.get('sa-chart-empty').innerHTML, /Table &quot;effectors&quot; needs at least one row\./);
+  assert.equal(elements.get('sa-chart-empty').hidden, false);
+  assert.equal(elements.get('sa-download-chart-svg').disabled, true);
 });

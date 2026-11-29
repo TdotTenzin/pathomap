@@ -11,7 +11,8 @@ import { initTheme } from '../ui/theme.js';
 import { consumeQueuedDataset, queueDatasetForModule } from '../discovery/dataset-handoff.js';
 import { runDiscovery } from '../discovery/engine.js';
 import { downloadText, timestampSlug } from '../utils/export.js';
-import { pluralize } from '../utils/format.js';
+import { buildEnrichmentReport, buildSignificanceLadderMarkup, filterEnrichmentResult } from './functional-enrichment-view.js';
+import { createEnrichmentCharts } from '../views/enrichment-charts.js';
 
 initTheme();
 
@@ -38,7 +39,28 @@ const els = {
     tableEmpty: document.getElementById('fe-table-empty'),
     tablesContent: document.getElementById('fe-tables-content'),
     download: document.getElementById('fe-download'),
+    chartSource: document.getElementById('fe-chart-source'),
+    chartStatus: document.getElementById('fe-chart-status'),
+    chartCanvas: document.getElementById('fe-chart-canvas'),
+    chartEmpty: document.getElementById('fe-chart-empty'),
+    chartLegend: document.getElementById('fe-chart-legend'),
+    chartDetails: document.getElementById('fe-chart-details'),
+    downloadChart: document.getElementById('fe-download-chart-svg'),
 };
+
+const charts = createEnrichmentCharts({
+    canvas: els.chartCanvas,
+    status: els.chartStatus,
+    empty: els.chartEmpty,
+    legend: els.chartLegend,
+    details: els.chartDetails,
+    download: els.downloadChart,
+    onSelect(pathway) {
+        state.filters.pathway = pathway || '';
+        if (els.pathway) els.pathway.value = state.filters.pathway;
+        applyFilters();
+    },
+});
 
 let searchTimer = null;
 
@@ -75,46 +97,16 @@ function renderStats(result) {
 }
 
 function renderSourceNote() {
-    if (!els.tableSource) return;
+    let message = 'Source details appear once a dataset is loaded.';
 
-    if (!state.dataset) {
-        els.tableSource.textContent = 'Source details appear once a dataset is loaded.';
-        return;
+    if (state.dataset) {
+        const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
+        const count = state.dataset?.host_proteins?.length || 0;
+        message = `${origin} · Analysis of ${count} host protein(s). Upload-only background.`;
     }
 
-    const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
-    const count = state.dataset?.host_proteins?.length || 0;
-    els.tableSource.textContent = `${origin} · Analysis of ${count} host protein(s).`;
-}
-
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-function renderTable(table, maxRows = 100) {
-    const visible = (table.rows || []).slice(0, maxRows);
-    const header = (table.columns || []).map((column) => `<th scope="col">${escapeHtml(column.label)}</th>`).join('');
-    const body = visible.map((row) => `
-        <tr>${(table.columns || []).map((column) => `<td>${escapeHtml(row[column.key] ?? '—')}</td>`).join('')}</tr>
-    `).join('');
-    const truncated = (table.rows || []).length > visible.length
-        ? `<p class="fe-table-note">Showing first ${visible.length} of ${table.rows.length} rows.</p>`
-        : '';
-
-    return `
-        <section class="fe-table-section">
-          <h4>${escapeHtml(table.title || 'Results')}</h4>
-          <div class="fe-table-wrap">
-            <table class="fe-table">
-              <thead><tr>${header}</tr></thead>
-              <tbody>${body}</tbody>
-            </table>
-          </div>
-          ${truncated}
-        </section>
-    `;
+    if (els.tableSource) els.tableSource.textContent = message;
+    if (els.chartSource) els.chartSource.textContent = message;
 }
 
 function renderTables(result) {
@@ -123,7 +115,16 @@ function renderTables(result) {
         return;
     }
 
-    els.tablesContent.innerHTML = result.tables.map((table) => renderTable(table)).join('');
+    els.tablesContent.innerHTML = result.tables.map((table) => (
+        buildSignificanceLadderMarkup(table, { title: table.title || 'Results', maxRows: 100 })
+    )).join('');
+}
+
+function renderCharts(result) {
+    charts.render(result, {
+        filters: state.filters,
+        hostProteinCount: state.dataset?.host_proteins?.length || 0,
+    });
 }
 
 function populateSelect(select, values, allLabel) {
@@ -159,33 +160,13 @@ function populateFilters(result) {
 }
 
 function applyFilters() {
-    if (!state.result || !state.result.tables) return;
+    if (!state.result) return;
 
-    const primaryTable = state.result.tables[0];
-    if (!primaryTable) return;
-
-    const query = state.filters.search.trim().toLowerCase();
-    const filtered = primaryTable.rows.filter((row) => {
-        const matchesSearch = !query || (
-            row.pathway?.toLowerCase().includes(query) ||
-            row.contributing_proteins?.toLowerCase().includes(query)
-        );
-        const matchesPathway = !state.filters.pathway || row.pathway === state.filters.pathway;
-        const matchesSignificant = !state.filters.significant || row.significant === state.filters.significant;
-        return matchesSearch && matchesPathway && matchesSignificant;
-    });
-
-    const filteredTable = {
-        ...primaryTable,
-        rows: filtered,
-    };
-
-    const filteredResult = {
-        ...state.result,
-        tables: [filteredTable],
-    };
+    const filteredResult = filterEnrichmentResult(state.result, state.filters);
+    const filtered = filteredResult.tables?.[0]?.rows || [];
 
     renderTables(filteredResult);
+    renderCharts(filteredResult);
 
     if (els.tableEmpty) {
         els.tableEmpty.hidden = filtered.length > 0;
@@ -203,6 +184,7 @@ function clearFilters() {
     if (els.pathway) els.pathway.value = '';
     if (els.significant) els.significant.value = '';
 
+    charts.clearSelection();
     applyFilters();
     els.search?.focus();
 }
@@ -230,23 +212,24 @@ function bindFilters() {
 function downloadResult() {
     if (!state.result || !state.dataset) return;
 
-    const report = {
-        meta: {
-            generated_at: new Date().toISOString(),
-            source: 'pathomap-functional-enrichment',
-            source_kind: 'dataset-handoff',
-        },
-        dataset: {
-            host_proteins_count: state.dataset.host_proteins?.length || 0,
-        },
-        result: state.result,
-    };
+    const report = buildEnrichmentReport(
+        state.dataset,
+        state.result,
+        state.filters,
+        new Date()
+    );
 
     downloadText(
         JSON.stringify(report, null, 2),
         `pathomap-functional-enrichment-${timestampSlug()}.json`,
         'application/json;charset=utf-8'
     );
+}
+
+function downloadChartSvg() {
+    const svg = charts.serializeSvg();
+    if (!svg) return;
+    downloadText(svg, `pathomap-enrichment-charts-${timestampSlug()}.svg`, 'image/svg+xml;charset=utf-8');
 }
 
 function showWaitingState() {
@@ -257,6 +240,7 @@ function showWaitingState() {
     if (els.tableEmpty) els.tableEmpty.hidden = false;
     els.tablesContent.innerHTML = '';
     els.download.disabled = true;
+    charts.clear('Waiting for data');
     populateSelect(els.pathway, [], 'All pathways');
 }
 
@@ -278,8 +262,11 @@ function showDataset(dataset) {
     if (els.tableStatus) els.tableStatus.textContent = '';
     if (els.tableEmpty) els.tableEmpty.hidden = true;
     renderTables(state.result);
+    charts.clearSelection();
+    renderCharts(state.result);
     populateFilters(state.result);
     els.download.disabled = false;
+    if (els.downloadChart) els.downloadChart.disabled = false;
 }
 
 // Initialize
@@ -288,6 +275,7 @@ showWaitingState();
 // Bind events
 bindFilters();
 els.download?.addEventListener('click', downloadResult);
+els.downloadChart?.addEventListener('click', downloadChartSvg);
 
 // Move the current dataset across module-page nav links, then clear it on
 // arrival. This is a one-shot handoff, not a persistent cache.

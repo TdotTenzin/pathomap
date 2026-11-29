@@ -11,8 +11,24 @@ import { initTheme } from '../ui/theme.js';
 import { consumeQueuedDataset, queueDatasetForModule } from '../discovery/dataset-handoff.js';
 import { runDiscovery } from '../discovery/engine.js';
 import { downloadText, timestampSlug } from '../utils/export.js';
-import { renderResultDetails, renderTable } from '../ui/module-view.js';
-import { buildReport, FEATURE_TABLE_TITLE, featureMatrixCsv, filterResult, unavailableMessage } from './sequence-analysis-view.js';
+import { renderResultDetails } from '../ui/module-view.js';
+import {
+  buildCompositionSpectrumMarkup,
+  buildFingerprintMarkup,
+  buildGroupProfileMarkup,
+  buildMissingSequencesMarkup,
+  buildReport,
+  COMPOSITION_TITLE,
+  defaultProfileGroup,
+  DISTRIBUTION_TITLE,
+  FEATURE_TABLE_TITLE,
+  featureMatrixCsv,
+  featureRowsFromResult,
+  filterResult,
+  MISSING_TITLE,
+  unavailableMessage,
+} from './sequence-analysis-view.js';
+import { createSequenceCharts } from '../views/sequence-charts.js';
 
 initTheme();
 
@@ -25,6 +41,9 @@ const state = {
         pathogen: '',
         phenotype: '',
     },
+    metric: 'sequence_length',
+    profileGroup: null,
+    spectrumGroup: null,
 };
 
 const els = {
@@ -33,6 +52,14 @@ const els = {
     phenotype: document.getElementById('sa-phenotype'),
     reset: document.getElementById('sa-reset'),
     statsStatus: document.getElementById('sa-stats-status'),
+    chartSource: document.getElementById('sa-chart-source'),
+    chartStatus: document.getElementById('sa-chart-status'),
+    chartCanvas: document.getElementById('sa-chart-canvas'),
+    chartEmpty: document.getElementById('sa-chart-empty'),
+    chartLegend: document.getElementById('sa-chart-legend'),
+    chartDetails: document.getElementById('sa-chart-details'),
+    chartMetrics: document.getElementById('sa-chart-metrics'),
+    downloadChart: document.getElementById('sa-download-chart-svg'),
     tableSource: document.getElementById('sa-table-source'),
     tableStatus: document.getElementById('sa-table-status'),
     tableEmpty: document.getElementById('sa-table-empty'),
@@ -41,6 +68,16 @@ const els = {
     download: document.getElementById('sa-download'),
     downloadCsv: document.getElementById('sa-download-csv'),
 };
+
+const charts = createSequenceCharts({
+    canvas: els.chartCanvas,
+    status: els.chartStatus,
+    empty: els.chartEmpty,
+    legend: els.chartLegend,
+    details: els.chartDetails,
+    metrics: els.chartMetrics,
+    download: els.downloadChart,
+});
 
 let searchTimer = null;
 
@@ -79,16 +116,16 @@ function renderStats(result) {
 }
 
 function renderSourceNote() {
-    if (!els.tableSource) return;
+    const message = !state.dataset
+        ? 'Source details appear once a dataset is loaded.'
+        : (() => {
+            const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
+            const count = state.dataset?.effectors?.length || 0;
+            return `${origin} · Analysis of ${count} effector(s).`;
+        })();
 
-    if (!state.dataset) {
-        els.tableSource.textContent = 'Source details appear once a dataset is loaded.';
-        return;
-    }
-
-    const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
-    const count = state.dataset?.effectors?.length || 0;
-    els.tableSource.textContent = `${origin} · Analysis of ${count} effector(s).`;
+    if (els.tableSource) els.tableSource.textContent = message;
+    if (els.chartSource) els.chartSource.textContent = message;
 }
 
 function renderDetails(result) {
@@ -104,7 +141,29 @@ function renderTables(result) {
         return;
     }
 
-    els.tablesContent.innerHTML = result.tables.map((table) => renderTable(table)).join('');
+    const featureRows = featureRowsFromResult(result);
+    const groupKey = state.profileGroup || defaultProfileGroup(featureRows);
+    const spectrumKey = state.spectrumGroup || defaultProfileGroup(featureRows);
+    const visualRenderers = {
+        [FEATURE_TABLE_TITLE]: (table) => buildFingerprintMarkup(table, charts.selectedId, groupKey),
+        [DISTRIBUTION_TITLE]: () => buildGroupProfileMarkup(featureRows, groupKey),
+        [COMPOSITION_TITLE]: () => buildCompositionSpectrumMarkup(featureRows, spectrumKey),
+        [MISSING_TITLE]: (table) => buildMissingSequencesMarkup(table),
+    };
+
+    els.tablesContent.innerHTML = result.tables
+        .map((table) => visualRenderers[table.title]?.(table) || '')
+        .join('');
+
+    const featureTable = result.tables.find((table) => table.title === FEATURE_TABLE_TITLE);
+    if (els.tableStatus && featureTable) {
+        const count = featureTable.rows.length;
+        els.tableStatus.textContent = `${count} effector fingerprint${count === 1 ? '' : 's'} · click a card to inspect`;
+    }
+}
+
+function renderCharts(result) {
+    charts.render(result, { metric: state.metric });
 }
 
 function populateSelect(select, values, allLabel) {
@@ -147,6 +206,7 @@ function applyFilters() {
 
     const filtered = filterResult(state.result, state.filters);
     renderTables(filtered);
+    renderCharts(filtered);
 
     const featureTable = filtered.tables.find((table) => table.title === FEATURE_TABLE_TITLE);
     if (els.tableEmpty) {
@@ -189,6 +249,48 @@ function bindFilters() {
     els.reset?.addEventListener('click', clearFilters);
 }
 
+function syncFingerprintSelection() {
+    els.tablesContent?.querySelectorAll?.('[data-fingerprint-id]').forEach((card) => {
+        const selected = card.getAttribute('data-fingerprint-id') === charts.selectedId;
+        card.classList?.toggle?.('is-selected', selected);
+        card.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+}
+
+function bindFingerprintSelection() {
+    if (!els.tablesContent) return;
+
+    els.tablesContent.addEventListener('click', (event) => {
+        const card = event.target?.closest?.('[data-fingerprint-id]');
+        if (!card || !els.tablesContent.contains(card)) return;
+        charts.select(card.getAttribute('data-fingerprint-id'));
+        syncFingerprintSelection();
+    });
+
+    els.tablesContent.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const card = event.target?.closest?.('[data-fingerprint-id]');
+        if (!card) return;
+        event.preventDefault();
+        charts.select(card.getAttribute('data-fingerprint-id'));
+        syncFingerprintSelection();
+    });
+}
+
+function bindGroupSelectors() {
+    const selectorState = {
+        'sa-profile-group': 'profileGroup',
+        'aa-spectrum-group': 'spectrumGroup',
+    };
+
+    els.tablesContent?.addEventListener('change', (event) => {
+        const stateKey = selectorState[event.target?.id];
+        if (!stateKey) return;
+        state[stateKey] = event.target.value;
+        if (state.result) renderTables(state.result);
+    });
+}
+
 function downloadResult() {
     if (!state.result || !state.dataset) return;
 
@@ -210,7 +312,14 @@ function downloadFeatureMatrix() {
     downloadText(csv, `pathomap-sequence-features-${timestampSlug()}.csv`, 'text/csv;charset=utf-8');
 }
 
+function downloadChartSvg() {
+    const svg = charts.serializeSvg();
+    if (!svg) return;
+    downloadText(svg, `pathomap-sequence-charts-${timestampSlug()}.svg`, 'image/svg+xml;charset=utf-8');
+}
+
 function resetTables(message) {
+    charts.clear(message);
     if (els.tableStatus) els.tableStatus.textContent = message;
     if (els.tableEmpty) els.tableEmpty.hidden = false;
     els.tablesContent.innerHTML = '';
@@ -260,6 +369,7 @@ function showDataset(dataset) {
     if (els.tableStatus) els.tableStatus.textContent = '';
     if (els.tableEmpty) els.tableEmpty.hidden = true;
     renderTables(state.result);
+    renderCharts(state.result);
     populateFilters(state.result);
     els.download.disabled = false;
     if (els.downloadCsv) els.downloadCsv.disabled = false;
@@ -270,8 +380,17 @@ showWaitingState();
 
 // Bind events
 bindFilters();
+bindFingerprintSelection();
+bindGroupSelectors();
 els.download?.addEventListener('click', downloadResult);
 els.downloadCsv?.addEventListener('click', downloadFeatureMatrix);
+els.downloadChart?.addEventListener('click', downloadChartSvg);
+els.chartMetrics?.querySelectorAll?.('[data-sa-metric]').forEach((button) => {
+    button.addEventListener('click', () => {
+        state.metric = button.getAttribute('data-sa-metric') || state.metric;
+        charts.setMetric(state.metric);
+    });
+});
 
 // Move the current dataset across module-page nav links, then clear it on
 // arrival. This is a one-shot handoff, not a persistent cache.

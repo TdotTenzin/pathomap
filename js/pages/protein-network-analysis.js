@@ -11,7 +11,12 @@ import { initTheme } from '../ui/theme.js';
 import { consumeQueuedDataset, queueDatasetForModule } from '../discovery/dataset-handoff.js';
 import { runDiscovery } from '../discovery/engine.js';
 import { downloadText, timestampSlug } from '../utils/export.js';
-import { pluralize } from '../utils/format.js';
+import {
+  buildNetworkReport,
+  buildProteinNetworkVisualMarkup,
+  filterProteinNetworkResult,
+} from './protein-network-view.js';
+import { createProteinNetworkCharts } from '../views/protein-network-charts.js';
 
 initTheme();
 
@@ -36,7 +41,28 @@ const els = {
     tableEmpty: document.getElementById('pna-table-empty'),
     tablesContent: document.getElementById('pna-tables-content'),
     download: document.getElementById('pna-download'),
+    chartSource: document.getElementById('pna-chart-source'),
+    chartStatus: document.getElementById('pna-chart-status'),
+    chartCanvas: document.getElementById('pna-chart-canvas'),
+    chartEmpty: document.getElementById('pna-chart-empty'),
+    chartLegend: document.getElementById('pna-chart-legend'),
+    chartDetails: document.getElementById('pna-chart-details'),
+    downloadChart: document.getElementById('pna-download-chart-svg'),
 };
+
+const charts = createProteinNetworkCharts({
+    canvas: els.chartCanvas,
+    status: els.chartStatus,
+    empty: els.chartEmpty,
+    legend: els.chartLegend,
+    details: els.chartDetails,
+    download: els.downloadChart,
+    onSelect(node) {
+        state.filters.search = node || '';
+        if (els.search) els.search.value = state.filters.search;
+        applyFilters();
+    },
+});
 
 let searchTimer = null;
 
@@ -73,55 +99,24 @@ function renderStats(result) {
 }
 
 function renderSourceNote() {
-    if (!els.tableSource) return;
+    let message = 'Source details appear once a dataset is loaded.';
 
-    if (!state.dataset) {
-        els.tableSource.textContent = 'Source details appear once a dataset is loaded.';
-        return;
+    if (state.dataset) {
+        const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
+        const count = state.dataset?.interactions?.length || 0;
+        message = `${origin} · Analysis of ${count} interaction(s).`;
     }
 
-    const origin = state.datasetOrigin === 'handoff' ? 'Workspace dataset' : 'Curated dataset';
-    const count = state.dataset?.interactions?.length || 0;
-    els.tableSource.textContent = `${origin} · Analysis of ${count} interaction(s).`;
-}
-
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-function renderTable(table, maxRows = 100) {
-    const visible = (table.rows || []).slice(0, maxRows);
-    const header = (table.columns || []).map((column) => `<th scope="col">${escapeHtml(column.label)}</th>`).join('');
-    const body = visible.map((row) => `
-        <tr>${(table.columns || []).map((column) => `<td>${escapeHtml(row[column.key] ?? '—')}</td>`).join('')}</tr>
-    `).join('');
-    const truncated = (table.rows || []).length > visible.length
-        ? `<p class="pna-table-note">Showing first ${visible.length} of ${table.rows.length} rows.</p>`
-        : '';
-
-    return `
-        <section class="pna-table-section">
-          <h4>${escapeHtml(table.title || 'Results')}</h4>
-          <div class="pna-table-wrap">
-            <table class="pna-table">
-              <thead><tr>${header}</tr></thead>
-              <tbody>${body}</tbody>
-            </table>
-          </div>
-          ${truncated}
-        </section>
-    `;
+    if (els.tableSource) els.tableSource.textContent = message;
+    if (els.chartSource) els.chartSource.textContent = message;
 }
 
 function renderTables(result) {
-    if (!result || !result.tables) {
-        els.tablesContent.innerHTML = '';
-        return;
-    }
+    els.tablesContent.innerHTML = buildProteinNetworkVisualMarkup(result);
+}
 
-    els.tablesContent.innerHTML = result.tables.map((table) => renderTable(table)).join('');
+function renderCharts(result) {
+    charts.render(result);
 }
 
 function populateSelect(select, values, allLabel) {
@@ -157,32 +152,13 @@ function populateFilters(result) {
 }
 
 function applyFilters() {
-    if (!state.result || !state.result.tables) return;
+    if (!state.result) return;
 
-    const primaryTable = state.result.tables[0];
-    if (!primaryTable) return;
-
-    const query = state.filters.search.trim().toLowerCase();
-    const filtered = primaryTable.rows.filter((row) => {
-        const matchesSearch = !query || (
-            row.node?.toLowerCase().includes(query)
-        );
-        const matchesType = !state.filters.nodeType || row.type === state.filters.nodeType;
-        return matchesSearch && matchesType;
-    });
-
-    const filteredTable = {
-        ...primaryTable,
-        rows: filtered,
-    };
-
-    const otherTables = state.result.tables.slice(1);
-    const filteredResult = {
-        ...state.result,
-        tables: [filteredTable, ...otherTables],
-    };
+    const filteredResult = filterProteinNetworkResult(state.result, state.filters);
+    const filtered = filteredResult.tables?.[0]?.rows || [];
 
     renderTables(filteredResult);
+    renderCharts(filteredResult);
 
     if (els.tableEmpty) {
         els.tableEmpty.hidden = filtered.length > 0;
@@ -198,6 +174,7 @@ function clearFilters() {
     if (els.search) els.search.value = '';
     if (els.nodeType) els.nodeType.value = '';
 
+    charts.clearSelection();
     applyFilters();
     els.search?.focus();
 }
@@ -220,23 +197,19 @@ function bindFilters() {
 function downloadResult() {
     if (!state.result || !state.dataset) return;
 
-    const report = {
-        meta: {
-            generated_at: new Date().toISOString(),
-            source: 'pathomap-protein-network-analysis',
-            source_kind: 'dataset-handoff',
-        },
-        dataset: {
-            interactions_count: state.dataset.interactions?.length || 0,
-        },
-        result: state.result,
-    };
+    const report = buildNetworkReport(state.dataset, state.result, state.filters, new Date());
 
     downloadText(
         JSON.stringify(report, null, 2),
         `pathomap-protein-network-analysis-${timestampSlug()}.json`,
         'application/json;charset=utf-8'
     );
+}
+
+function downloadChartSvg() {
+    const svg = charts.serializeSvg();
+    if (!svg) return;
+    downloadText(svg, `pathomap-protein-network-charts-${timestampSlug()}.svg`, 'image/svg+xml;charset=utf-8');
 }
 
 function showWaitingState() {
@@ -247,6 +220,7 @@ function showWaitingState() {
     if (els.tableEmpty) els.tableEmpty.hidden = false;
     els.tablesContent.innerHTML = '';
     els.download.disabled = true;
+    charts.clear('Waiting for data');
     populateSelect(els.nodeType, [], 'All node types');
 }
 
@@ -268,8 +242,11 @@ function showDataset(dataset) {
     if (els.tableStatus) els.tableStatus.textContent = '';
     if (els.tableEmpty) els.tableEmpty.hidden = true;
     renderTables(state.result);
+    charts.clearSelection();
+    renderCharts(state.result);
     populateFilters(state.result);
     els.download.disabled = false;
+    if (els.downloadChart) els.downloadChart.disabled = false;
 }
 
 // Initialize
@@ -278,6 +255,7 @@ showWaitingState();
 // Bind events
 bindFilters();
 els.download?.addEventListener('click', downloadResult);
+els.downloadChart?.addEventListener('click', downloadChartSvg);
 
 // Move the current dataset across module-page nav links, then clear it on
 // arrival. This is a one-shot handoff, not a persistent cache.

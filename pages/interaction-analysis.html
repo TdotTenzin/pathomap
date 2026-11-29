@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="../css/layout.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/utilities.css">
+  <link rel="stylesheet" href="../css/interaction-visuals.css">
 </head>
 <body data-module="interaction-analysis">
   <nav>
@@ -194,7 +195,7 @@
           </div>
         </div>
 
-        <details class="ia-panel ia-unresolved-panel" id="ia-unresolved">
+        <details class="ia-panel ia-unresolved-panel" id="ia-unresolved" open>
           <summary class="ia-panel-header ia-unresolved-summary">
             <div>
               <h3>Target resolution</h3>
@@ -217,18 +218,9 @@
               <button type="button" class="tool-btn tool-btn-sm" data-export="unresolved-csv">Download CSV</button>
             </div>
             <p class="ia-muted" id="ia-unresolved-count" role="status"></p>
-            <div class="ia-unresolved-scroll">
-              <table class="ia-unresolved-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Target</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Effectors</th>
-                    <th scope="col">Details</th>
-                  </tr>
-                </thead>
-                <tbody id="ia-unresolved-body"></tbody>
-              </table>
+            <p class="ia-board-hint">Each lane is a resolution status; targets are grouped by host-target class. Hover or focus a token for its reason and audit note.</p>
+            <div class="ia-resolution-board" id="ia-resolution-board" role="region" aria-label="Target resolution triage board">
+              <div class="ia-board-lanes" id="ia-unresolved-body"></div>
             </div>
           </div>
         </details>
