@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import analyze_interactions
 import build_effectors_host_proteins
+import build_geo
 import build_interactions
 import build_pathogens
 from build_common import utc_now
@@ -93,6 +94,15 @@ STAGES: tuple[Stage, ...] = (
             DATA_DIR / "derived" / "interaction_analysis_sample.json",
         ),
         analyze_interactions.build,
+    ),
+    Stage(
+        "geo",
+        (
+            DATA_DIR / "derived" / "geo" / "geo_catalog.json",
+            DATA_DIR / "derived" / "geo" / "gene_protein_map.json",
+            DATA_DIR / "schema" / "geo_omics.schema.json",
+        ),
+        build_geo.build,
     ),
 )
 
@@ -165,6 +175,13 @@ def stage_kwargs(
             "refresh": refresh,
             "no_network": no_network,
             "enrich_effectors": enrich_effectors,
+        }
+    if stage_name == "geo":
+        return {
+            "check": check,
+            "refresh": refresh,
+            "no_network": no_network,
+            "strict": strict,
         }
     return {"check": check}
 

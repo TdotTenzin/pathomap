@@ -1,6 +1,6 @@
 # Data Pipeline
 
-How manually curated seed files become the production datasets. Four stages run in order.
+How manually curated seed files become the production datasets. Five stages run in order.
 
 ## Overview
 
@@ -14,6 +14,8 @@ data/sources/*.json (curation)
     -> build_interactions.py (relationships + row-level evidence)
     -> analyze_interactions.py (validation, statistics, network)
     -> data/derived/interaction_analysis.json
+    -> build_geo.py (reviewed GEO series, contrasts, gene mapping)
+    -> data/derived/geo/geo_catalog.json
 ```
 
 `scripts/build_all.py` calls each stage's `build()` in-process, stops on the first failure,
@@ -128,6 +130,22 @@ input SHA-256 and analysis parameters. Curated tables are never modified.
 `--check` validates without writing, `--dataset`/`--output` override paths, and `--strict`
 returns a non-zero exit code when any validation or result issue exists.
 
+## Stage 5: GEO omics
+
+`scripts/build_geo.py`
+
+Builds the separate omics layer from review-approved series in
+`data/sources/geo_series_seeds.json`. It parses processed GEO series matrices, classifies
+samples, constructs confirmed infected/control contrasts, maps genes to curated host proteins
+with exact identifiers, computes Welch/paired t-tests with Benjamini-Hochberg FDR, and writes
+per-study artifacts plus a compact catalog. Raw counts, unconfirmed contrasts and ambiguous
+mappings are retained as warnings/statuses without statistics. Discovery is a separate
+review step: `scripts/discover_geo.py` writes candidates only.
+
+**Outputs:** `data/derived/geo/geo_catalog.json`, `gene_protein_map.json`, `studies/<GSE>.json`,
+`data/schema/geo_omics.schema.json` and the `PM-OMX`/`PM-OMS`/`PM-OMC` registry. The curated
+interaction dataset is never modified.
+
 ## Caching
 
 All responses are cached under `data/sources/`:
@@ -139,6 +157,8 @@ All responses are cached under `data/sources/`:
 - `string/ids/{accession}.json` — UniProt → STRING id resolution
 - `string/interactions/{accession}.json` — STRING networks
 - `ncbi/` — see `data/sources/ncbi/README.md`
+- `geo/search/`, `geo/summary/` — GEO E-utilities responses (`discover_geo.py`)
+- `geo/series/`, `geo/platform/`, `geo/gene/` — GEO series matrices, platform annotations and gene lookups (`build_geo.py`)
 
 The effector ID registry is **not** a cache: it is a curated source file that must be committed
 with effector seed changes so IDs stay stable.
@@ -193,7 +213,8 @@ and each SQLite stage rebuilds a temporary database before swapping it into plac
 
 ## Adding a new data source
 
-1. Add a fetcher to `scripts/api_clients.py` (or `build_pathogens.py` for NCBI).
+1. Add a fetcher to `scripts/api_clients.py` (or `build_pathogens.py` for NCBI). GEO is the
+   precedent for a separate client module (`scripts/geo_client.py`) when cache conventions differ.
 2. Give it a cache directory under `data/sources/`.
 3. Integrate it into the relevant build stage.
 4. Add validation for the new fields.

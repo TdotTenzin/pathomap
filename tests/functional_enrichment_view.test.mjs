@@ -22,7 +22,7 @@ test('enrichment filters match pathway, protein, and significance without mutati
   const byPathway = filterEnrichmentResult(result, { pathway: 'Rare' });
   const bySignificance = filterEnrichmentResult(result, { significant: 'yes' });
 
-  assert.deepEqual(rows(byProtein).map((row) => row.pathway), ['Focus', 'Broad', 'Other']);
+  assert.deepEqual(rows(byProtein).map((row) => row.pathway), ['Focus', 'Other', 'Broad']);
   assert.deepEqual(rows(byPathway).map((row) => row.pathway), ['Rare']);
   assert.deepEqual(rows(bySignificance).map((row) => row.pathway), ['Focus']);
   assert.equal(rows(result).length, 4, 'filters must not mutate the source result');
@@ -35,7 +35,7 @@ test('ranked q data sorts by q then overlap and reports hidden terms', () => {
   assert.equal(FDR_THRESHOLD, 0.05);
   assert.equal(ranked.total, 4);
   assert.equal(ranked.hidden, 1);
-  assert.deepEqual(ranked.terms.map((term) => term.pathway), ['Focus', 'Broad', 'Other']);
+  assert.deepEqual(ranked.terms.map((term) => term.pathway), ['Focus', 'Other', 'Broad']);
   assert.equal(ranked.terms[0].significant, true);
   assert.equal(ranked.terms[0].k, 3);
   assert.equal(ranked.terms[1].significant, false);
@@ -103,9 +103,11 @@ test('FDR cutoff is confined to the shared q-value plot column', () => {
     .replaceAll('\r\n', '\n');
   const markup = buildSignificanceLadderMarkup(enrichmentResult());
 
-  assert.equal(markup.match(/class="fe-ladder-axis-plot"/g).length, 2);
-  assert.equal(markup.match(/class="fe-ladder-cutoff-label"/g).length, 2);
-  assert.equal(markup.match(/class="fe-ladder-track">\s*<span class="fe-ladder-cutoff"/g).length, 4);
+  // Only the drawer with terms renders an axis; the empty significant drawer
+  // must not print a misleading cutoff.
+  assert.equal(markup.match(/class="fe-ladder-axis-plot"/g).length, 1);
+  assert.equal(markup.match(/class="fe-ladder-cutoff-label"/g).length, 1);
+  assert.equal(markup.match(/class="fe-ladder-track">\s*<span class="fe-ladder-cutoff"/g).length, 2);
   assert.match(markup, /class="fe-ladder-axis-plot">[\s\S]*?class="fe-ladder-cutoff-label"/);
 
   assert.match(css, /\.fe-ladder-track \{[\s\S]*?position: relative;/);

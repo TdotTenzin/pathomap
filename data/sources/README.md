@@ -49,6 +49,21 @@ If an effector is not mapped, the build searches UniProt by effector name + path
 keeps only organism-matching hits. If nothing matches, the curated row is kept unenriched and a
 warning is logged.
 
+### GEO omics
+
+| File | Contents |
+|---|---|
+| `geo_search_config.json` | Review-only NCBI GEO discovery queries |
+| `geo_series_seeds.json` | Promoted series approved for ingest (`series` list) |
+| `geo_contrast_overrides.json` | Manual contrast confirmations keyed by GSE accession |
+| `geo/omics_ids.json` | Persistent `PM-OMX`/`PM-OMS`/`PM-OMC` registry |
+| `geo_series_candidates.json` | Generated discovery output; promote entries after review |
+
+Run `python scripts/discover_geo.py` to refresh candidates, then copy an approved
+entry into `geo_series_seeds.json` and run `python scripts/build_geo.py`.
+Only confirmed contrasts with at least two samples per group are tested. Raw
+RNA-seq counts are cataloged as unsupported and produce no statistics.
+
 ## API caches (regenerable)
 
 | Directory | Contents |
@@ -60,5 +75,6 @@ warning is logged.
 | `pfam/matches/` | Pfam domain matches |
 | `string/ids/` | UniProt → STRING id resolution |
 | `string/interactions/` | STRING interaction networks |
+| `geo/` | GEO series matrices, platform annotations, UniProt gene lookups |
 
 Caches are safe to delete. `--refresh` ignores them; `--no-network` requires them.

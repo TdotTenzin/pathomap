@@ -1,0 +1,76 @@
+{
+  "metrics": [
+    {
+      "label": "Readiness",
+      "value": "Adequate for planning"
+    },
+    {
+      "label": "Labelled effectors",
+      "value": "27"
+    },
+    {
+      "label": "Feature completeness",
+      "value": "96.3%"
+    },
+    {
+      "label": "Checks passed",
+      "value": "4/4"
+    }
+  ],
+  "findings": [],
+  "tables": [
+    {
+      "title": "Readiness checklist",
+      "columns": [
+        {
+          "key": "check",
+          "label": "Check"
+        },
+        {
+          "key": "value",
+          "label": "Value"
+        },
+        {
+          "key": "requirement",
+          "label": "Minimum"
+        },
+        {
+          "key": "passed",
+          "label": "Passed"
+        }
+      ],
+      "rows": [
+        {
+          "check": "Labelled examples",
+          "value": "27",
+          "requirement": "≥ 20",
+          "passed": "yes"
+        },
+        {
+          "check": "Distinct phenotype labels",
+          "value": "5",
+          "requirement": "≥ 2",
+          "passed": "yes"
+        },
+        {
+          "check": "Independent pathogen groups",
+          "value": "5",
+          "requirement": "≥ 5",
+          "passed": "yes"
+        },
+        {
+          "check": "Complete feature vectors",
+          "value": "96.3%",
+          "requirement": "≥ 90%",
+          "passed": "yes"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "This module deliberately produces no model, score, or accuracy.",
+    "Adequate data for planning is not permission to claim meaningful prediction; independent validation and leakage-aware splits are still required.",
+    "With inadequate data, the correct output is this readiness assessment."
+  ],
+  "warnings": []
+}

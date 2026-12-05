@@ -1,0 +1,136 @@
+{
+  "meta": {
+    "schema_version": "geo-omics-1.0",
+    "analysis_version": "1.0",
+    "host_tax_id": 9606,
+    "parameters": {
+      "fdr": 0.05,
+      "log2fc_threshold": 1,
+      "missing_fraction_limit": 0.2,
+      "min_auto_replicates": 3,
+      "min_test_replicates": 2
+    }
+  },
+  "omics_studies": [
+    {
+      "entity_id": "PM-OMX-0001",
+      "geo_accession": "GSE_TEST_SMALL",
+      "title": "Small infected vs mock series",
+      "tax_id": 9606,
+      "organism": "Homo sapiens",
+      "platform_ids": ["GPL570"],
+      "n_samples": 6,
+      "study_type": "Expression profiling by array",
+      "status": "parsed",
+      "contrast_count": 1,
+      "analyzed_contrast_count": 1,
+      "mapped_feature_count": 3,
+      "warnings": []
+    }
+  ],
+  "omics_samples": [
+    {
+      "entity_id": "PM-OMS-0001",
+      "omics_id": "PM-OMX-0001",
+      "geo_sample_accession": "GSM1001",
+      "condition_role": "case",
+      "infection_status": "infected",
+      "included": true
+    },
+    {
+      "entity_id": "PM-OMS-0002",
+      "omics_id": "PM-OMX-0001",
+      "geo_sample_accession": "GSM1002",
+      "condition_role": "case",
+      "infection_status": "infected",
+      "included": true
+    },
+    {
+      "entity_id": "PM-OMS-0003",
+      "omics_id": "PM-OMX-0001",
+      "geo_sample_accession": "GSM1003",
+      "condition_role": "case",
+      "infection_status": "infected",
+      "included": true
+    },
+    {
+      "entity_id": "PM-OMS-0004",
+      "omics_id": "PM-OMX-0001",
+      "geo_sample_accession": "GSM1004",
+      "condition_role": "control",
+      "infection_status": "mock_control",
+      "included": true
+    },
+    {
+      "entity_id": "PM-OMS-0005",
+      "omics_id": "PM-OMX-0001",
+      "geo_sample_accession": "GSM1005",
+      "condition_role": "control",
+      "infection_status": "mock_control",
+      "included": true
+    },
+    {
+      "entity_id": "PM-OMS-0006",
+      "omics_id": "PM-OMX-0001",
+      "geo_sample_accession": "GSM1006",
+      "condition_role": "control",
+      "infection_status": "mock_control",
+      "included": true
+    }
+  ],
+  "omics_features": [
+    {
+      "feature_key": "GPL570:100_at",
+      "omics_id": "PM-OMX-0001",
+      "platform_id": "GPL570",
+      "probe_id": "100_at",
+      "gene_key": "NCBI:9606:7157",
+      "gene_symbol": "TP53",
+      "mapping_status": "resolved",
+      "protein_entity_id": "PM-HST-0001"
+    },
+    {
+      "feature_key": "GPL570:102_at",
+      "omics_id": "PM-OMX-0001",
+      "platform_id": "GPL570",
+      "probe_id": "102_at",
+      "gene_key": "NCBI:9606:60",
+      "gene_symbol": "ACTB",
+      "mapping_status": "resolved",
+      "protein_entity_id": "PM-HST-0002"
+    }
+  ],
+  "omics_contrasts": [
+    {
+      "entity_id": "PM-OMC-0001",
+      "omics_id": "PM-OMX-0001",
+      "name": "Curated 24 hpi vs mock",
+      "contrast_type": "pathogen_vs_mock",
+      "case_label": "infected",
+      "control_label": "mock_control",
+      "case_sample_ids": ["PM-OMS-0001", "PM-OMS-0002", "PM-OMS-0003"],
+      "control_sample_ids": ["PM-OMS-0004", "PM-OMS-0005", "PM-OMS-0006"],
+      "pairing": "unpaired",
+      "status": "analyzed",
+      "method": "welch_t_test",
+      "warnings": []
+    }
+  ],
+  "omics_results": [
+    {
+      "result_key": "PM-OMC-0001:NCBI:9606:7157",
+      "contrast_id": "PM-OMC-0001",
+      "gene_key": "NCBI:9606:7157",
+      "gene_symbol": "TP53",
+      "protein_entity_id": "PM-HST-0001",
+      "log2_fold_change": 2.0,
+      "p_value": 0.000255,
+      "q_value": 0.00051,
+      "direction": "up",
+      "significant": true,
+      "method": "welch_t_test",
+      "n_case": 3,
+      "n_control": 3
+    }
+  ]
+}

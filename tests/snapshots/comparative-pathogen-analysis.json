@@ -1,0 +1,195 @@
+{
+  "metrics": [
+    {
+      "label": "Pathogens compared",
+      "value": "5"
+    },
+    {
+      "label": "Effectors compared",
+      "value": "27"
+    },
+    {
+      "label": "Targeted host proteins",
+      "value": "5"
+    },
+    {
+      "label": "Effector clusters",
+      "value": "2"
+    }
+  ],
+  "findings": [
+    "Salmonella enterica serovar Typhimurium shares the most effectors (0)",
+    "Cluster 1: Anaplasma phagocytophilum, Bacillus anthracis",
+    "Cluster 2: Acinetobacter baumannii, Salmonella enterica serovar Typhimurium, Mycobacterium tuberculosis"
+  ],
+  "tables": [
+    {
+      "title": "Effector similarity (Jaccard)",
+      "columns": [
+        {
+          "key": "pathogen",
+          "label": "Pathogen"
+        },
+        {
+          "key": "PM-PAT-0001",
+          "label": "Salmonella enterica serovar Typhimurium"
+        },
+        {
+          "key": "PM-PAT-0003",
+          "label": "Mycobacterium tuberculosis"
+        },
+        {
+          "key": "PM-PAT-0013",
+          "label": "Anaplasma phagocytophilum"
+        },
+        {
+          "key": "PM-PAT-0032",
+          "label": "Bacillus anthracis"
+        },
+        {
+          "key": "PM-PAT-0048",
+          "label": "Acinetobacter baumannii"
+        }
+      ],
+      "rows": [
+        {
+          "pathogen": "Salmonella enterica serovar Typhimurium",
+          "PM-PAT-0001": 1,
+          "PM-PAT-0003": 0,
+          "PM-PAT-0013": 0,
+          "PM-PAT-0032": 0,
+          "PM-PAT-0048": 0
+        },
+        {
+          "pathogen": "Mycobacterium tuberculosis",
+          "PM-PAT-0001": 0,
+          "PM-PAT-0003": 1,
+          "PM-PAT-0013": 0,
+          "PM-PAT-0032": 0,
+          "PM-PAT-0048": 0
+        },
+        {
+          "pathogen": "Anaplasma phagocytophilum",
+          "PM-PAT-0001": 0,
+          "PM-PAT-0003": 0,
+          "PM-PAT-0013": 1,
+          "PM-PAT-0032": 0,
+          "PM-PAT-0048": 0
+        },
+        {
+          "pathogen": "Bacillus anthracis",
+          "PM-PAT-0001": 0,
+          "PM-PAT-0003": 0,
+          "PM-PAT-0013": 0,
+          "PM-PAT-0032": 1,
+          "PM-PAT-0048": 0
+        },
+        {
+          "pathogen": "Acinetobacter baumannii",
+          "PM-PAT-0001": 0,
+          "PM-PAT-0003": 0,
+          "PM-PAT-0013": 0,
+          "PM-PAT-0032": 0,
+          "PM-PAT-0048": 1
+        }
+      ]
+    },
+    {
+      "title": "Shared and unique repertoire",
+      "columns": [
+        {
+          "key": "pathogen",
+          "label": "Pathogen"
+        },
+        {
+          "key": "effectors",
+          "label": "Effectors"
+        },
+        {
+          "key": "shared",
+          "label": "Shared"
+        },
+        {
+          "key": "unique",
+          "label": "Unique"
+        },
+        {
+          "key": "targets",
+          "label": "Host targets"
+        }
+      ],
+      "rows": [
+        {
+          "pathogen": "Salmonella enterica serovar Typhimurium",
+          "effectors": 7,
+          "shared": 0,
+          "unique": 7,
+          "targets": 3
+        },
+        {
+          "pathogen": "Mycobacterium tuberculosis",
+          "effectors": 7,
+          "shared": 0,
+          "unique": 7,
+          "targets": 1
+        },
+        {
+          "pathogen": "Anaplasma phagocytophilum",
+          "effectors": 3,
+          "shared": 0,
+          "unique": 3,
+          "targets": 1
+        },
+        {
+          "pathogen": "Bacillus anthracis",
+          "effectors": 5,
+          "shared": 0,
+          "unique": 5,
+          "targets": 0
+        },
+        {
+          "pathogen": "Acinetobacter baumannii",
+          "effectors": 5,
+          "shared": 0,
+          "unique": 5,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "title": "Descriptive clusters",
+      "columns": [
+        {
+          "key": "cluster",
+          "label": "Cluster"
+        },
+        {
+          "key": "pathogens",
+          "label": "Pathogens"
+        },
+        {
+          "key": "mean_effectors",
+          "label": "Mean effectors"
+        }
+      ],
+      "rows": [
+        {
+          "cluster": 1,
+          "pathogens": "Anaplasma phagocytophilum, Bacillus anthracis",
+          "mean_effectors": 4
+        },
+        {
+          "cluster": 2,
+          "pathogens": "Acinetobacter baumannii, Salmonella enterica serovar Typhimurium, Mycobacterium tuberculosis",
+          "mean_effectors": 6.3
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Similarity does not establish shared evolutionary origin or common mechanism.",
+    "Unequal annotation coverage and missing data affect every similarity value.",
+    "Target similarity uses uploaded interactions only."
+  ],
+  "warnings": []
+}

@@ -30,17 +30,22 @@ export function replaceTableRows(result, title, rows) {
   };
 }
 
-export function filterResultTable(result, title, filters = {}, searchFields = [], exactFields = {}) {
+export function filterResultTable(result, title, filters = {}, searchFields = [], exactFields = {}, containsFields = {}) {
   if (!result) return result;
   const query = String(filters.search || '').trim().toLowerCase();
-  const exact = Object.entries(filters)
-    .filter(([key, value]) => key !== 'search' && value)
+  const active = Object.entries(filters).filter(([key, value]) => key !== 'search' && value);
+  const exact = active
+    .filter(([key]) => !containsFields[key])
     .map(([key, value]) => [exactFields[key] || key, value]);
+  const contains = active
+    .filter(([key]) => containsFields[key])
+    .map(([key, value]) => [containsFields[key], String(value).toLowerCase()]);
 
   const rows = rowsForTitle(result, title).filter((row) => {
     const haystack = searchFields.map((key) => String(row[key] ?? '')).join(' ').toLowerCase();
     return (!query || haystack.includes(query))
-      && exact.every(([key, value]) => String(row[key]) === String(value));
+      && exact.every(([key, value]) => String(row[key]) === String(value))
+      && contains.every(([key, value]) => String(row[key] ?? '').toLowerCase().includes(value));
   });
 
   return replaceTableRows(result, title, rows);

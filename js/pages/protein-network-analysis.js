@@ -8,7 +8,7 @@
 */
 
 import { initTheme } from '../ui/theme.js';
-import { consumeQueuedDataset, queueDatasetForModule } from '../discovery/dataset-handoff.js';
+import { consumeQueuedDataset, consumeModuleContext, queueDatasetForModule } from '../discovery/dataset-handoff.js';
 import { runDiscovery } from '../discovery/engine.js';
 import { downloadText, timestampSlug } from '../utils/export.js';
 import {
@@ -17,14 +17,18 @@ import {
   filterProteinNetworkResult,
 } from './protein-network-view.js';
 import { createProteinNetworkCharts } from '../views/protein-network-charts.js';
+import { bindHandoffLinks, renderHandoffPanel, renderProvenancePanel } from './cross-module.js';
 
 initTheme();
+
+const MODULE_ID = 'protein-network-analysis';
 
 const state = {
     dataset: null,
     datasetOrigin: 'default',
     result: null,
     filteredRows: [],
+    context: null,
     filters: {
         search: '',
         nodeType: '',
@@ -48,6 +52,8 @@ const els = {
     chartLegend: document.getElementById('pna-chart-legend'),
     chartDetails: document.getElementById('pna-chart-details'),
     downloadChart: document.getElementById('pna-download-chart-svg'),
+    provenance: document.getElementById('pna-provenance'),
+    bridge: document.getElementById('pna-bridge'),
 };
 
 const charts = createProteinNetworkCharts({
@@ -212,9 +218,37 @@ function downloadChartSvg() {
     downloadText(svg, `pathomap-protein-network-charts-${timestampSlug()}.svg`, 'image/svg+xml;charset=utf-8');
 }
 
+function applyContextFilters(context) {
+    const carried = context?.filters || {};
+    state.filters = {
+        search: carried.search || '',
+        nodeType: carried.nodeType || '',
+    };
+    if (els.search) els.search.value = state.filters.search;
+    if (els.nodeType) els.nodeType.value = state.filters.nodeType;
+}
+
+function renderCrossModule() {
+    if (els.provenance) {
+        els.provenance.innerHTML = renderProvenancePanel({
+            dataset: state.dataset,
+            origin: state.datasetOrigin,
+            moduleId: MODULE_ID,
+            result: state.result,
+            context: state.context,
+        });
+        els.provenance.hidden = !els.provenance.innerHTML;
+    }
+    if (els.bridge) {
+        els.bridge.innerHTML = renderHandoffPanel(MODULE_ID, state);
+        els.bridge.hidden = !els.bridge.innerHTML;
+    }
+}
+
 function showWaitingState() {
     renderStats(null);
     renderSourceNote();
+    renderCrossModule();
     setPageStatus('No dataset on this page. Load data in the Workspace, then open this module.');
     if (els.tableStatus) els.tableStatus.textContent = 'Waiting for data';
     if (els.tableEmpty) els.tableEmpty.hidden = false;
@@ -227,6 +261,7 @@ function showWaitingState() {
 function showDataset(dataset) {
     state.dataset = dataset;
     state.datasetOrigin = 'handoff';
+    state.context = consumeModuleContext(MODULE_ID);
 
     const results = runDiscovery(dataset);
     state.result = results.modules.find((module) => module.id === 'protein-network-analysis') || null;
@@ -241,10 +276,11 @@ function showDataset(dataset) {
     setPageStatus('');
     if (els.tableStatus) els.tableStatus.textContent = '';
     if (els.tableEmpty) els.tableEmpty.hidden = true;
-    renderTables(state.result);
-    charts.clearSelection();
-    renderCharts(state.result);
     populateFilters(state.result);
+    applyContextFilters(state.context);
+    charts.clearSelection();
+    applyFilters();
+    renderCrossModule();
     els.download.disabled = false;
     if (els.downloadChart) els.downloadChart.disabled = false;
 }
@@ -254,6 +290,7 @@ showWaitingState();
 
 // Bind events
 bindFilters();
+bindHandoffLinks(els.bridge, { moduleId: MODULE_ID, getState: () => state });
 els.download?.addEventListener('click', downloadResult);
 els.downloadChart?.addEventListener('click', downloadChartSvg);
 

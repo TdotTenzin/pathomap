@@ -8,7 +8,19 @@
 
 import { parseRecords } from '../experiment/csv.js';
 import { calculateFeatures } from '../experiment/features.js';
+import { cleanIdentifier, makeEntityId, normalizeAccession } from '../data/identifiers.js';
+import { OMICS_ARRAYS } from '../data/omics-schema.js';
 import { normalizeKey, splitList, unique } from './utils.js';
+
+const ENTITY_TYPE_BY_PREFIX = Object.freeze({
+  PAT: 'pathogen',
+  EFF: 'effector',
+  HST: 'host_protein',
+  REF: 'reference',
+  TGT: 'host_target',
+  INT: 'interaction',
+  EVD: 'interaction_evidence',
+});
 
 export const FIELD_ALIASES = {
   pathogen: ['pathogen', 'pathogen_name', 'organism', 'species', 'bacteria', 'strain'],
@@ -81,6 +93,7 @@ function emptyDataset() {
     interactions: [],
     interaction_evidence: [],
     measurements: [],
+    ...Object.fromEntries(OMICS_ARRAYS.map((key) => [key, []])),
   };
 }
 
@@ -98,11 +111,15 @@ function buildFromRows(rows, mapping, warnings) {
 
   const nextId = (prefix, kind) => {
     counters[kind] += 1;
-    return `U-${prefix}-${String(counters[kind]).padStart(4, '0')}`;
+    // Canonical PM IDs survive normalizeDataset(); legacy U- IDs were dropped.
+    const entityType = ENTITY_TYPE_BY_PREFIX[prefix];
+    return entityType
+      ? makeEntityId(entityType, counters[kind])
+      : `U-${prefix}-${String(counters[kind]).padStart(4, '0')}`;
   };
 
   rows.forEach((row, index) => {
-    const cell = (field) => (mapping[field] ? String(row[mapping[field]] ?? '').trim() : '');
+    const cell = (field) => cleanIdentifier(mapping[field] ? row[mapping[field]] : '') || '';
     const pathogenName = cell('pathogen');
     const effectorName = cell('effector');
     const hostName = cell('host');
@@ -110,9 +127,9 @@ function buildFromRows(rows, mapping, warnings) {
     const phenotype = cell('phenotype');
     const value = numeric(cell('value'));
     const doi = cell('doi').toLowerCase();
-    const pmid = cell('pmid');
-    const note = cell('note');
-    const evidenceClass = cell('evidenceClass');
+    const pmid = cleanIdentifier(cell('pmid')) || '';
+    const note = cleanIdentifier(cell('note')) || '';
+    const evidenceClass = cleanIdentifier(cell('evidenceClass')) || '';
 
     if (!pathogenName && !effectorName && !hostName && !value && !doi) return;
 
@@ -137,7 +154,7 @@ function buildFromRows(rows, mapping, warnings) {
     let host = null;
     let target = null;
     if (hostName || hostId) {
-      const key = normalizeKey(hostId || hostName);
+      const key = normalizeKey(normalizeAccession(hostId) || hostId || hostName);
       host = hostByKey.get(key);
       if (!host) {
         host = {
@@ -145,7 +162,7 @@ function buildFromRows(rows, mapping, warnings) {
           host_protein_id: counters.host,
           protein_name: hostName || hostId,
           gene_name: hostName || null,
-          uniprot_id: hostId || null,
+          uniprot_id: normalizeAccession(hostId),
           pathways: splitList(cell('pathway')),
           reference_ids: [],
         };
@@ -286,6 +303,17 @@ function normalizeJsonDataset(source) {
     if (rows.length === 0 && ['pathogens', 'effectors', 'host_proteins'].includes(table)) {
       warnings.push(`JSON table "${table}" is empty.`);
     }
+  }
+
+  // Omics tables are passed through unchanged. They may omit entity_id (for
+  // features/results) so they are not given synthetic upload IDs.
+  OMICS_ARRAYS.forEach((table) => {
+    dataset[table] = (Array.isArray(source[table]) ? source[table] : [])
+      .filter((row) => row && typeof row === 'object' && !Array.isArray(row))
+      .map((row) => ({ ...row }));
+  });
+  if (source.omics_meta && typeof source.omics_meta === 'object') {
+    dataset.omics_meta = { ...source.omics_meta };
   }
 
   if (source.meta && typeof source.meta === 'object') {

@@ -70,7 +70,7 @@ plain-language aliases, and builds an in-memory dataset. `engine.js` calls each 
 | Entry point | Responsibility |
 |---|---|
 | `js/discovery/ingest.js` | Delimited/JSON parsing, column aliases, canonical links, upload summary |
-| `js/discovery/modules/*.js` | One module per §1–§8; structured output only |
+| `js/discovery/modules/*.js` | One module per §1–§9; structured output only |
 | `js/discovery/engine.js` | Orchestration, validation, status aggregation |
 | `js/ui/discovery.js` | Workspace rendering, interactive network, report export |
 
@@ -79,7 +79,8 @@ the sequence module. Curated effectors inherit a traceable `pathogens.strategy` 
 (with a separate stable integer code), so the checklist can reach 4/4 without implying that
 pathogen-mates are independent labels. Predictive Modelling (§8) is deliberately gated to a
 readiness checklist: the site does not train models or report accuracy. Upload-derived results are
-always labelled as computed or predicted and never presented as curated ground truth.
+always labelled as computed or predicted and never presented as curated ground truth. The GEO
+omics module (§9) reads a separate `omics_*` catalog and never writes interaction evidence.
 
 ## Module states
 
@@ -104,6 +105,7 @@ always labelled as computed or predicted and never presented as curated ground t
 | Effector Sequence Analysis | Effector records with valid amino-acid sequences |
 | Comparative Pathogen Analysis | Comparable pathogen features, effector annotations or target sets |
 | Host Response Analysis | Evidence-linked targets and process annotations with direction/mechanism |
+| GEO Omics Integration | Reviewed GEO series seed, processed expression matrix, confirmed infected/control samples |
 | Predictive Modelling | Sufficient labelled examples, feature matrix, defined target, leakage-aware validation |
 
 ## Dashboard cards
@@ -123,6 +125,7 @@ visualizations. Summary metrics must be analysis-specific and data-derived:
 | Effector Sequence Analysis | Sequences analysed; missing/invalid sequences; feature distributions |
 | Comparative Pathogen Analysis | Pathogens compared; shared/unique effectors; similarity/cluster summary |
 | Host Response Analysis | Processes represented; evidence-linked proteins; mechanism categories |
+| GEO Omics Integration | Studies cataloged; analyzed contrasts; tested genes; significant proteins; interaction overlap |
 | Predictive Modelling | Model status; validation design; sample count; supported metrics |
 
 ## Detail page template
@@ -230,9 +233,10 @@ difference honestly.
 - Pathogen classification is a heuristic when `gram_stain` is absent; it must not be treated as
   taxonomy evidence.
 
-> Sections 1–8 are implemented in the Discovery workspace. Section 8 is a data-readiness
+> Sections 1–9 are implemented in the Discovery workspace. Section 8 is a data-readiness
 > assessment shown inline below the module summaries; no model is trained and no performance
-> metric is reported.
+> metric is reported. Section 9 reads the separate `data/derived/geo/` omics catalog and never
+> writes interaction evidence.
 
 ## 2. Effector Sequence Analysis
 
@@ -344,6 +348,25 @@ split details; feature importance; limitations.
 **Guardrail:** do not claim meaningful prediction with too few independent labelled examples;
 prevent leakage; never present predictions as facts. If data are inadequate, publish a readiness
 assessment instead of weak metrics.
+
+## 9. GEO Omics Integration
+
+**Question:** Which host genes change during infection, and how do they relate to known effector
+targets?
+
+**Inputs:** review-approved GEO series seeds, processed/log-scale series-matrix values, exact
+gene-to-protein mappings, and confirmed infected/control sample groups.
+
+**Methods:** sample-role classification from series metadata; contrast construction that never
+mixes timepoints, tissues or cell types; Welch or paired t-tests with Benjamini-Hochberg FDR;
+per-gene probe collapse by median; exact Entrez/Ensembl/symbol mapping only.
+
+**Outputs:** study and contrast inventory; differential host proteins; curated interaction
+overlap; mapping confidence and exclusions; per-study artifacts under `data/derived/geo/`.
+
+**Guardrail:** omics results are computed observations, not curated interaction evidence. Raw
+RNA-seq counts, unconfirmed contrasts, ambiguous symbols and cross-study meta-analysis are out of
+scope. Interaction overlap is a presentation join only.
 
 ---
 

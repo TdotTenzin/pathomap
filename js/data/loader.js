@@ -31,6 +31,7 @@
 */
 
 import { normalizeDataset } from '../utils/dataset.js';
+import { attachOmicsCatalog } from './omics-loader.js';
 
 // Default URLs for the built-in datasets (relative to pages/ directory)
 export const DEFAULT_DATASET_URL = '../data/pathomap-dataset.json';
@@ -74,7 +75,14 @@ export async function loadDataset(url = DEFAULT_DATASET_URL) {
   const buffer = await response.arrayBuffer();
   const data = JSON.parse(new TextDecoder().decode(buffer));
   const sha256 = await sha256Hex(buffer);
-  return ingestDataset(data, { sha256 });
+  const normalized = ingestDataset(data, { sha256 });
+  const attached = await attachOmicsCatalog(normalized);
+  if (attached.warning) console.warn(attached.warning);
+  if (attached.catalog) {
+    dataset = normalizeDataset(attached.dataset);
+    return dataset;
+  }
+  return normalized;
 }
 
 // Set the current dataset (normalizes data structure)

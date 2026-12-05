@@ -1,6 +1,8 @@
 /* Module 07 - Host Response Analysis (annotation-based process summaries). */
 
 import { annotationLabels, eligible, unique } from '../utils.js';
+import { buildProteinLookup, resolveHostProtein, buildPathogenLookup, resolvePathogen } from '../identifier-resolution.js';
+import { buildEvidenceIndex, countEvidenceByClass } from '../evidence-aggregation.js';
 
 function processesFor(protein) {
   return unique([
@@ -41,24 +43,18 @@ export default {
     };
     const proteins = indexBy(dataset.host_proteins || [], ['entity_id', 'host_protein_id']);
     const effectors = indexBy(dataset.effectors || [], ['entity_id', 'effector_id']);
+    const pathogenLookup = buildPathogenLookup(dataset.pathogens || []);
     const pathogens = dataset.pathogens || [];
-    const pathogenNameById = indexBy(pathogens, ['entity_id', 'pathogen_id']);
     const pathogenIds = pathogens.map((pathogen) => pathogen.entity_id);
-    const evidenceByInteraction = new Map();
-    (dataset.interaction_evidence || []).forEach((record) => {
-      if (!record.interaction_id) return;
-      const list = evidenceByInteraction.get(record.interaction_id) || [];
-      list.push(record);
-      evidenceByInteraction.set(record.interaction_id, list);
-    });
+    const evidenceByInteraction = buildEvidenceIndex(dataset);
 
     const processData = new Map();
     (dataset.interactions || []).forEach((interaction) => {
       const protein = proteins.get(interaction.host_protein_id);
       if (!protein) return;
       const effector = effectors.get(interaction.effector_id);
-      const pathogenId = effector?.pathogen_id;
-      const pathogenName = pathogenNameById.get(pathogenId)?.name || effector?.pathogen_name || '—';
+      const pathogen = resolvePathogen(effector, pathogenLookup);
+      const pathogenName = pathogen?.name || effector?.pathogen_name || '—';
       const evidence = evidenceByInteraction.get(interaction.interaction_id) || [];
 
       processesFor(protein).forEach((process) => {
@@ -82,7 +78,7 @@ export default {
         pathogens: entry.pathogens.size,
         pathogen_names: unique([...entry.pathogens]).join(', '),
         mechanisms: unique([...entry.mechanisms]).join(', ') || '—',
-        evidence_classes: unique([...entry.evidence]).join(', ') || '—',
+        evidence_classes: unique([...entry.evidence]),
       }))
       .sort((a, b) => b.proteins - a.proteins || b.pathogens - a.pathogens || a.process.localeCompare(b.process));
 
@@ -95,10 +91,16 @@ export default {
       .map(([mechanism, count]) => ({ mechanism, count }))
       .sort((a, b) => b.count - a.count);
 
+    const evidenceClassCounts = countEvidenceByClass(dataset.interaction_evidence || []);
+    const evidenceRows = [...evidenceClassCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([evidence_class, count]) => ({ evidence_class, count }));
+
     const comparisonRows = processRows.slice(0, 20).map((row) => {
       const entry = { process: row.process };
       pathogenIds.forEach((id) => {
-        const name = pathogenNameById.get(id)?.name;
+        const pathogen = pathogenLookup.get(id);
+        const name = pathogen?.name;
         entry[id] = row.pathogen_names.includes(name) ? 1 : 0;
       });
       return entry;
@@ -122,7 +124,10 @@ export default {
             { key: 'mechanisms', label: 'Mechanisms' },
             { key: 'evidence_classes', label: 'Evidence classes' },
           ],
-          rows: processRows,
+          rows: processRows.map((row) => ({
+            ...row,
+            evidence_classes: row.evidence_classes.join(', ') || '—',
+          })),
         },
         {
           title: 'Mechanism distribution',
@@ -133,10 +138,18 @@ export default {
           rows: mechanismRows,
         },
         {
+          title: 'Evidence classes',
+          columns: [
+            { key: 'evidence_class', label: 'Evidence class' },
+            { key: 'count', label: 'Records' },
+          ],
+          rows: evidenceRows,
+        },
+        {
           title: 'Cross-pathogen process presence',
           columns: [
             { key: 'process', label: 'Process' },
-            ...pathogenIds.map((id) => ({ key: id, label: pathogenNameById.get(id) })),
+            ...pathogenIds.map((id) => ({ key: id, label: pathogenLookup.get(id)?.name || id })),
           ],
           rows: comparisonRows,
         },

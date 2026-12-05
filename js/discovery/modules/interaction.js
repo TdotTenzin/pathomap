@@ -2,6 +2,7 @@
 
 import { buildNetworkModel, filterNetwork } from '../../analysis/network.js';
 import { countBy, eligible, percent, requireRows, unique } from '../utils.js';
+import { buildEvidenceIndex, countEvidenceByClass, evidenceCoverage } from '../evidence-aggregation.js';
 
 const TABLE_COLUMNS = {
   interactions: [
@@ -22,6 +23,7 @@ const TABLE_COLUMNS = {
   ],
 };
 
+//Finds any missing data for interactions, proteins, and effectors
 export default {
   id: 'interaction-analysis',
   number: '01',
@@ -41,7 +43,7 @@ export default {
       ]
     );
   },
-
+//Runs the interaction analysis module
   run(dataset) {
     const model = buildNetworkModel(dataset, null);
     const filtered = filterNetwork(model, {});
@@ -58,10 +60,7 @@ export default {
       mechanism: edge.mechanism || '—',
     }));
 
-    const evidenceCounts = countBy(
-      dataset.interaction_evidence || [],
-      (record) => record.evidence_class || 'unclassified'
-    );
+    const evidenceCounts = countEvidenceByClass(dataset.interaction_evidence || []);
     const evidenceRows = [...evidenceCounts.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([evidence_class, count]) => ({ evidence_class, count }));
@@ -92,9 +91,9 @@ export default {
       .slice(0, 5)
       .map(([id, count]) => `${nodeLabel(id)} (${count} links)`);
 
-    const evidenceCoverage = proteinEdges.length === 0
-      ? null
-      : proteinEdges.filter((edge) => (edge.evidence_count || 0) > 0).length / proteinEdges.length;
+    const evidenceIndex = buildEvidenceIndex(dataset);
+    const interactionIds = proteinEdges.map((edge) => edge.id);
+    const coverage = evidenceCoverage(interactionIds, evidenceIndex);
     const resolvedStatuses = new Set([
       'resolved_protein',
       'protein_family',
@@ -112,7 +111,7 @@ export default {
         { label: 'Interactions', value: String(proteinEdges.length) },
         { label: 'Annotated target links', value: String(targetEdges.length) },
         { label: 'Evidence records', value: String((dataset.interaction_evidence || []).length) },
-        { label: 'Evidence coverage', value: percent(evidenceCoverage) },
+        { label: 'Evidence coverage', value: percent(coverage) },
         { label: 'Shared host proteins', value: String(sharedHostRows.length) },
         { label: 'Unresolved targets', value: String(unresolved.length) },
       ],

@@ -1,0 +1,27 @@
+{
+  "schema_version": "geo-search-1.0",
+  "description": "Review-only GEO discovery queries. Candidates are written to geo_series_candidates.json and must be promoted into geo_series_seeds.json before any ingest.",
+  "allowed_taxa": [9606, 10090],
+  "allowed_types": [
+    "Expression profiling by array",
+    "Expression profiling by high throughput sequencing"
+  ],
+  "minimum_samples": 6,
+  "queries": [
+    {
+      "id": "bacterial-infection-human",
+      "term": "(infection[Title] OR infected[Title]) AND (Homo sapiens[Organism]) AND (expression profiling by array[DataSet Type] OR expression profiling by high throughput sequencing[DataSet Type])",
+      "max_results": 100
+    },
+    {
+      "id": "bacterial-infection-mouse",
+      "term": "(infection[Title] OR infected[Title]) AND (Mus musculus[Organism]) AND (expression profiling by array[DataSet Type] OR expression profiling by high throughput sequencing[DataSet Type])",
+      "max_results": 100
+    },
+    {
+      "id": "pathogen-mock-contrast",
+      "term": "(mock OR uninfected OR control) AND (infection OR infected) AND (Homo sapiens[Organism] OR Mus musculus[Organism])",
+      "max_results": 100
+    }
+  ]
+}

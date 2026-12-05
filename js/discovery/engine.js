@@ -7,6 +7,7 @@
 */
 
 import { DISCOVERY_MODULES } from './modules/index.js';
+import { validateEvidenceDataset } from './evidence-aggregation.js';
 
 function baseResult(module) {
   return {
@@ -26,6 +27,12 @@ function baseResult(module) {
 }
 
 export function runDiscovery(dataset) {
+  // Validate evidence dataset structure before running modules
+  const evidenceErrors = validateEvidenceDataset(dataset);
+  if (evidenceErrors.length > 0) {
+    console.warn('Evidence validation errors:', evidenceErrors);
+  }
+
   const results = DISCOVERY_MODULES.map((module) => {
     const result = baseResult(module);
     const eligibility = module.canRun(dataset);

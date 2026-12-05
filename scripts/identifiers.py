@@ -37,9 +37,12 @@ ENTITY_PREFIXES = {
     "host_target": "TGT",
     "interaction": "INT",
     "interaction_evidence": "EVD",
+    "omics_study": "OMX",
+    "omics_sample": "OMS",
+    "omics_contrast": "OMC",
 }
 
-ENTITY_ID_PATTERN = re.compile(r"^PM-(PAT|EFF|HST|REF|TGT|INT|EVD)-(\d{4,})$")
+ENTITY_ID_PATTERN = re.compile(r"^PM-(PAT|EFF|HST|REF|TGT|INT|EVD|OMX|OMS|OMC)-(\d{4,})$")
 MIN_SEQUENCE_WIDTH = 4
 
 

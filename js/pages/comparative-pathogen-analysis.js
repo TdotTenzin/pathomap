@@ -8,19 +8,23 @@
 */
 
 import { initTheme } from '../ui/theme.js';
-import { consumeQueuedDataset, queueDatasetForModule } from '../discovery/dataset-handoff.js';
+import { consumeQueuedDataset, consumeModuleContext, queueDatasetForModule } from '../discovery/dataset-handoff.js';
 import { runDiscovery } from '../discovery/engine.js';
 import { downloadText, timestampSlug } from '../utils/export.js';
 import { buildComparativeReport, buildComparativeVisualMarkup, filterComparativeResult } from './comparative-pathogen-view.js';
 import { createComparativeCharts } from '../views/comparative-pathogen-charts.js';
+import { bindHandoffLinks, renderHandoffPanel, renderProvenancePanel } from './cross-module.js';
 
 initTheme();
+
+const MODULE_ID = 'comparative-pathogen-analysis';
 
 const state = {
     dataset: null,
     datasetOrigin: 'default',
     result: null,
     filteredRows: [],
+    context: null,
     filters: {
         search: '',
         pathogen: '',
@@ -44,6 +48,8 @@ const els = {
     chartLegend: document.getElementById('cpa-chart-legend'),
     chartDetails: document.getElementById('cpa-chart-details'),
     downloadChart: document.getElementById('cpa-download-chart-svg'),
+    provenance: document.getElementById('cpa-provenance'),
+    bridge: document.getElementById('cpa-bridge'),
 };
 
 const charts = createComparativeCharts({

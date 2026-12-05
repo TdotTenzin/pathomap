@@ -26,9 +26,12 @@ export const ENTITY_TYPES = Object.freeze({
   host_target: 'TGT',
   interaction: 'INT',
   interaction_evidence: 'EVD',
+  omics_study: 'OMX',
+  omics_sample: 'OMS',
+  omics_contrast: 'OMC',
 });
 
-export const ENTITY_ID_PATTERN = /^PM-(PAT|EFF|HST|REF|TGT|INT|EVD)-(\d{4,})$/;
+export const ENTITY_ID_PATTERN = /^PM-(PAT|EFF|HST|REF|TGT|INT|EVD|OMX|OMS|OMC)-(\d{4,})$/;
 
 // Build an entity ID; returns null for an unknown type or invalid number.
 export function makeEntityId(entityType, number) {
@@ -44,4 +47,48 @@ export function isEntityId(value, entityType = null) {
   const match = ENTITY_ID_PATTERN.exec(value);
   if (!match) return false;
   return !entityType || match[1] === ENTITY_TYPES[entityType];
+}
+
+const MISSING_IDENTIFIERS = new Set([
+  '-', '--', 'n/a', 'na', 'none', 'null', 'unknown', 'not available', 'not applicable',
+]);
+
+// Trim, collapse internal whitespace, and reject placeholder values. Shared by
+// uploads and annotation joins so " NA " never becomes a biological identifier.
+export function cleanIdentifier(value) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim().replace(/\s+/g, ' ');
+  return MISSING_IDENTIFIERS.has(text.toLowerCase()) ? null : text;
+}
+
+// Canonicalize accession-like annotations (UniProt/Ensembl/Entrez/InterPro).
+// Prefixes and trailing version numbers are presentation details, not identity.
+// Isoform suffixes are retained because they identify distinct protein products.
+export function normalizeAccession(value) {
+  const text = cleanIdentifier(value);
+  if (!text) return null;
+  const bare = text
+    .replace(/^(?:uniprot(?:kb)?|ensembl|entrez|gene|interpro|pfam)\s*[:_]\s*/i, '')
+    .replace(/\.\d+$/, '')
+    .trim();
+  return bare ? bare.toUpperCase() : null;
+}
+
+// Canonicalize controlled-vocabulary term IDs (GO, Reactome, KEGG).
+export function normalizeTermId(value) {
+  const text = cleanIdentifier(value);
+  if (!text) return null;
+  return text.replace(/^([a-z]+):/i, (_, prefix) => `${prefix.toUpperCase()}:`);
+}
+
+// Uploads historically used U-<TYPE>-<N>; map them onto the canonical namespace.
+export function canonicalEntityId(value, entityType = null) {
+  const text = cleanIdentifier(value);
+  if (!text) return null;
+  if (isEntityId(text, entityType)) return text;
+  const match = /^U-(PAT|EFF|HST|REF|TGT|INT|EVD|OMX|OMS|OMC)-(\d+)$/i.exec(text);
+  if (!match) return null;
+  const type = Object.entries(ENTITY_TYPES).find(([, prefix]) => prefix === match[1].toUpperCase())?.[0];
+  if (!type || (entityType && type !== entityType)) return null;
+  return makeEntityId(type, match[2]);
 }

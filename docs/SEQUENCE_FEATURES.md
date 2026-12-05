@@ -31,7 +31,9 @@ No external prediction service needed. These are the lowest-cost, highest-value 
 
 ### Amino acid composition
 Frequency of each of the 20 residues (or a reduced alphabet of 6–10 groups to cut
-dimensionality). Count per residue type, divide by length.
+dimensionality). Count per residue type, divide by length. **Implemented** in the Discovery
+sequence module (`js/discovery/modules/sequence.js`) as per-sequence fractions and dataset totals;
+still **Planned** as a persisted per-effector feature column.
 
 ### Dipeptide composition
 400 possible adjacent pairs, normalized by total pairs. Reduce with PCA or top-k selection.

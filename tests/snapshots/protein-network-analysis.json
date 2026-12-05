@@ -1,0 +1,408 @@
+{
+  "metrics": [
+    {
+      "label": "Nodes",
+      "value": "37"
+    },
+    {
+      "label": "Edges",
+      "value": "32"
+    },
+    {
+      "label": "Components",
+      "value": "5"
+    },
+    {
+      "label": "Largest component",
+      "value": "11"
+    }
+  ],
+  "findings": [
+    "Hub: Salmonella enterica serovar Typhimurium (degree 7)",
+    "Hub: Mycobacterium tuberculosis (degree 7)",
+    "Hub: Acinetobacter baumannii (degree 5)",
+    "Hub: Bacillus anthracis (degree 5)",
+    "Hub: Anaplasma phagocytophilum (degree 3)",
+    "Graph has 5 disconnected components"
+  ],
+  "tables": [
+    {
+      "title": "Node attributes",
+      "columns": [
+        {
+          "key": "node",
+          "label": "Node"
+        },
+        {
+          "key": "type",
+          "label": "Type"
+        },
+        {
+          "key": "degree",
+          "label": "Degree"
+        },
+        {
+          "key": "betweenness",
+          "label": "Betweenness"
+        },
+        {
+          "key": "closeness",
+          "label": "Closeness"
+        },
+        {
+          "key": "component",
+          "label": "Component"
+        }
+      ],
+      "rows": [
+        {
+          "node": "Salmonella enterica serovar Typhimurium",
+          "type": "pathogen",
+          "degree": 7,
+          "betweenness": 0.0667,
+          "closeness": 0.7692,
+          "component": 1
+        },
+        {
+          "node": "Mycobacterium tuberculosis",
+          "type": "pathogen",
+          "degree": 7,
+          "betweenness": 0.0429,
+          "closeness": 0.8889,
+          "component": 2
+        },
+        {
+          "node": "Acinetobacter baumannii",
+          "type": "pathogen",
+          "degree": 5,
+          "betweenness": 0.0159,
+          "closeness": 1,
+          "component": 3
+        },
+        {
+          "node": "Bacillus anthracis",
+          "type": "pathogen",
+          "degree": 5,
+          "betweenness": 0.0159,
+          "closeness": 1,
+          "component": 4
+        },
+        {
+          "node": "Anaplasma phagocytophilum",
+          "type": "pathogen",
+          "degree": 3,
+          "betweenness": 0.0079,
+          "closeness": 0.8,
+          "component": 5
+        },
+        {
+          "node": "SifA",
+          "type": "effector",
+          "degree": 2,
+          "betweenness": 0.0143,
+          "closeness": 0.5,
+          "component": 1
+        },
+        {
+          "node": "SipA",
+          "type": "effector",
+          "degree": 2,
+          "betweenness": 0.0143,
+          "closeness": 0.5,
+          "component": 1
+        },
+        {
+          "node": "SopD2",
+          "type": "effector",
+          "degree": 2,
+          "betweenness": 0.0143,
+          "closeness": 0.5,
+          "component": 1
+        },
+        {
+          "node": "LAM",
+          "type": "effector",
+          "degree": 2,
+          "betweenness": 0.0111,
+          "closeness": 0.5714,
+          "component": 2
+        },
+        {
+          "node": "p44/Msp2",
+          "type": "effector",
+          "degree": 2,
+          "betweenness": 0.0048,
+          "closeness": 0.6667,
+          "component": 5
+        },
+        {
+          "node": "AbOmpA",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 3
+        },
+        {
+          "node": "ALO",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 4
+        },
+        {
+          "node": "AnkA",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5,
+          "component": 5
+        },
+        {
+          "node": "Ats-1",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5,
+          "component": 5
+        },
+        {
+          "node": "Bap",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 3
+        },
+        {
+          "node": "CatB",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 4
+        },
+        {
+          "node": "CsuA/B",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 3
+        },
+        {
+          "node": "EF",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 4
+        },
+        {
+          "node": "Eis",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5,
+          "component": 2
+        },
+        {
+          "node": "ESAT-6",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5,
+          "component": 2
+        },
+        {
+          "node": "LF",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 4
+        },
+        {
+          "node": "MptpA",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5,
+          "component": 2
+        },
+        {
+          "node": "MptpB",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5,
+          "component": 2
+        },
+        {
+          "node": "OmpA",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 3
+        },
+        {
+          "node": "PA",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 4
+        },
+        {
+          "node": "PipB2",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.4545,
+          "component": 1
+        },
+        {
+          "node": "PknG",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5,
+          "component": 2
+        },
+        {
+          "node": "Plc",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5556,
+          "component": 3
+        },
+        {
+          "node": "SapM",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.5,
+          "component": 2
+        },
+        {
+          "node": "SopB/SigD",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.4545,
+          "component": 1
+        },
+        {
+          "node": "SopE",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.4545,
+          "component": 1
+        },
+        {
+          "node": "SseJ",
+          "type": "effector",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.4545,
+          "component": 1
+        },
+        {
+          "node": "Actin, cytoplasmic 1",
+          "type": "host protein",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.3448,
+          "component": 1
+        },
+        {
+          "node": "P-selectin glycoprotein ligand 1",
+          "type": "host protein",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.4444,
+          "component": 5
+        },
+        {
+          "node": "Phosphatidylinositol 3-kinase catalytic subunit type 3",
+          "type": "host protein",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.381,
+          "component": 2
+        },
+        {
+          "node": "Pleckstrin homology domain-containing family M member 2",
+          "type": "host protein",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.3448,
+          "component": 1
+        },
+        {
+          "node": "Ras-related protein Rab-7A",
+          "type": "host protein",
+          "degree": 1,
+          "betweenness": 0,
+          "closeness": 0.3448,
+          "component": 1
+        }
+      ]
+    },
+    {
+      "title": "Connected components",
+      "columns": [
+        {
+          "key": "component",
+          "label": "Component"
+        },
+        {
+          "key": "nodes",
+          "label": "Nodes"
+        },
+        {
+          "key": "members",
+          "label": "Members"
+        }
+      ],
+      "rows": [
+        {
+          "component": 1,
+          "nodes": 11,
+          "members": "Salmonella enterica serovar Typhimurium, SifA, SipA, SopD2, SopE, SopB/SigD, PipB2, SseJ, Pleckstrin homology domain-containing family M member 2, Actin, cytoplasmic 1, Ras-related protein Rab-7A"
+        },
+        {
+          "component": 2,
+          "nodes": 9,
+          "members": "Mycobacterium tuberculosis, LAM, SapM, MptpA, MptpB, Eis, PknG, ESAT-6, Phosphatidylinositol 3-kinase catalytic subunit type 3"
+        },
+        {
+          "component": 3,
+          "nodes": 6,
+          "members": "Acinetobacter baumannii, OmpA, AbOmpA, CsuA/B, Bap, Plc"
+        },
+        {
+          "component": 4,
+          "nodes": 6,
+          "members": "Bacillus anthracis, ALO, LF, EF, PA, CatB"
+        },
+        {
+          "component": 5,
+          "nodes": 5,
+          "members": "Anaplasma phagocytophilum, p44/Msp2, Ats-1, AnkA, P-selectin glycoprotein ligand 1"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Centrality describes graph structure, not biological importance.",
+    "Components and clusters depend on upload coverage and edge provenance.",
+    "Membership links are included as graph edges but are not effector-host interactions.",
+    "Annotated non-protein, family, complex, and ambiguous targets are excluded from protein centrality."
+  ],
+  "warnings": []
+}

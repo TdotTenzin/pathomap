@@ -9,7 +9,7 @@ import {
     REFERENCE_COLUMNS,
     SCHEMA_VERSION,
 } from '../js/data/schema.js';
-import { normalizeDataset, validateDataset } from '../js/utils/dataset.js';
+import { computeDatasetQuality, normalizeDataset, validateDataset } from '../js/utils/dataset.js';
 
 test('validateDataset reports advisory warnings without blocking the dataset', () => {
     const result = validateDataset({
@@ -197,4 +197,58 @@ test('normalizeDataset drops undeclared fields and reports final row counts', ()
         interactions: 1,
         interaction_evidence: 1,
     });
+});
+
+test('computeDatasetQuality returns structured quality metrics', () => {
+    const quality = computeDatasetQuality({
+        pathogens: [
+            { pathogen_id: 1, name: 'Alpha', strategy: 'escape', gram_stain: 'Gram-negative' },
+            { pathogen_id: 2, name: 'Beta', strategy: 'arrest' },
+        ],
+        effectors: [
+            { entity_id: 'PM-EFF-0001', pathogen_id: 1, effector_name: 'Effector A' },
+            { entity_id: 'PM-EFF-0002', pathogen_id: 999, effector_name: 'Effector B' },
+        ],
+        host_proteins: [
+            { host_protein_id: 1, protein_name: 'Protein X' },
+        ],
+        host_targets: [
+            { entity_id: 'PM-TGT-0001', host_target_id: 1, host_protein_id: 1, name: 'Target T' },
+        ],
+        interactions: [
+            { interaction_id: 'PM-INT-0001', effector_id: 'PM-EFF-0001', host_protein_id: 1 },
+        ],
+    });
+
+    assert.ok(quality.tables);
+    assert.ok(quality.overall);
+    assert.equal(typeof quality.overall.score, 'number');
+    assert.ok(quality.overall.score >= 0 && quality.overall.score <= 100);
+
+    // Check pathogens table metrics
+    assert.equal(quality.tables.pathogens.row_count, 2);
+    assert.ok(quality.tables.pathogens.completeness > 0);
+    assert.ok(quality.tables.pathogens.strategy_coverage > 0);
+
+    // Check effectors referential integrity
+    assert.ok(quality.tables.effectors.referential_integrity !== null);
+    assert.ok(quality.tables.effectors.integrity_issues.length > 0);
+    assert.ok(quality.tables.effectors.integrity_issues.some((issue) => issue.includes('unknown pathogens')));
+
+    // Check interactions referential integrity
+    assert.ok(quality.tables.interactions.referential_integrity !== null);
+    assert.equal(quality.tables.interactions.integrity_issues.length, 0);
+
+    // Check overall issues
+    assert.ok(Array.isArray(quality.overall.issues));
+    assert.ok(Array.isArray(quality.overall.strengths));
+});
+
+test('computeDatasetQuality handles empty datasets', () => {
+    const quality = computeDatasetQuality({ pathogens: [] });
+
+    assert.equal(quality.tables.pathogens.row_count, 0);
+    assert.equal(quality.tables.pathogens.completeness, 0);
+    assert.ok(quality.overall.issues.some((issue) => issue.includes('pathogens table is empty')));
+    assert.equal(quality.overall.score, 0);
 });

@@ -55,7 +55,7 @@ test('column mapping overrides replace auto-detected fields', () => {
 
 test('every documented module returns a structured result', () => {
   const { report } = analyze();
-  assert.equal(report.summary.total, 8);
+  assert.equal(report.summary.total, 9);
   assert.equal(report.summary.failed, 0);
   assert.equal(report.summary.complete, 8);
   for (const module of report.modules) {
@@ -71,9 +71,10 @@ test('the workspace example activates every module', () => {
   const ingest = ingestText(EXAMPLE);
   assert.equal(ingest.ok, true);
   const report = runDiscovery(ingest.dataset);
-  assert.equal(report.summary.total, 8);
+  assert.equal(report.summary.total, 9);
   assert.equal(report.summary.complete, 8);
-  assert.equal(report.summary.insufficient, 0);
+  assert.equal(report.summary.insufficient, 1);
+  assert.ok(moduleById(report, 'geo-omics-integration').reasons.some((reason) => reason.includes('GEO study catalog')));
 });
 
 test('interaction analysis maps the uploaded network and evidence', () => {
@@ -163,7 +164,7 @@ test('prediction readiness reports data checks and never trains a model', () => 
 test('missing prerequisites produce insufficient data with exact reasons', () => {
   const { report } = analyze('pathogen,effector_name\nSalmonella,SteE\n');
   assert.equal(report.summary.complete, 1);
-  assert.equal(report.summary.insufficient, 7);
+  assert.equal(report.summary.insufficient, 8);
   const interaction = moduleById(report, 'interaction-analysis');
   assert.equal(interaction.status, 'insufficient data');
   assert.ok(interaction.reasons.some((reason) => reason.includes('interactions')));
@@ -182,7 +183,7 @@ test('a curated dataset drives the same modules and network', () => {
   const dataset = normalizeDataset(raw);
   const report = runDiscovery(dataset);
 
-  assert.equal(report.summary.total, 8);
+  assert.equal(report.summary.total, 9);
   assert.equal(moduleById(report, 'interaction-analysis').status, 'complete');
   assert.equal(moduleById(report, 'comparative-pathogen-analysis').status, 'complete');
   assert.ok(report.summary.complete >= 4, `only ${report.summary.complete} modules completed`);

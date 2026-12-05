@@ -13,6 +13,10 @@ data/sources/ (curated seeds + API caches)
     -> scripts/build_effectors_host_proteins.py (UniProt/InterPro/Pfam/STRING)
     -> data/pathomap-dataset.json + data/sample-dataset.json
     -> data/pathomap.db + data/schema.sql
+    -> scripts/build_interactions.py (relationships + row-level evidence)
+    -> scripts/analyze_interactions.py -> data/derived/interaction_analysis.json
+    -> scripts/build_geo.py -> data/derived/geo/geo_catalog.json
+    (scripts/build_all.py runs all five stages; scripts/discover_geo.py is review-gated)
 
 pages/index.html -> js/main.js -> js/ui/discovery.js -> js/discovery/ingest.js
                  -> js/discovery/engine.js -> js/discovery/modules/*.js
@@ -45,11 +49,14 @@ host-pathogen-tracker/
 │   ├── data/
 │   │   ├── loader.js           # Fetch + in-memory dataset
 │   │   ├── interaction-analysis.js # Fetch derived interaction-analysis output
+│   │   ├── omics-loader.js     # Fetch derived GEO omics catalog
+│   │   ├── omics-schema.js     # Omics column metadata and validation
+│   │   ├── identifiers.js      # PM-* entity-ID helpers matching scripts/identifiers.py
 │   │   └── schema.js           # Columns, labels, enums, data dictionary
 │   ├── discovery/
 │   │   ├── engine.js           # Module orchestration and status aggregation
 │   │   ├── ingest.js           # CSV/TSV/JSON parsing, column aliases, links
-│   │   ├── modules/            # One module per docs/ANALYSES.md §1–§8
+│   │   ├── modules/            # One module per docs/ANALYSES.md §1–§9
 │   │   └── utils.js            # Small shared statistics helpers
 │   ├── experiment/
 │   │   ├── csv.js              # Delimited paste/upload parser
@@ -69,15 +76,25 @@ host-pathogen-tracker/
 │   ├── analysis/
 │   │   ├── eligibility.js      # Module prerequisite checks
 │   │   ├── network.js          # Network model, filters, node/edge details
-│   │   └── registry.js         # Analysis module registry
+│   │   ├── registry.js         # Analysis module registry
+│   │   └── summary.js          # Shared analysis summary/statistics helpers
 │   └── pages/
-│       ├── module-page.js      # Standalone controller for one module
-│       └── interaction-analysis.js # Interaction Analysis orchestration
+│       ├── module-page.js      # Shared controller for one module page
+│       ├── module-view-utils.js # Shared module-page rendering helpers
+│       ├── interaction-analysis.js # Interaction Analysis orchestration
+│       └── <module>.js / <module>-view.js  # One controller/view pair per module page
 ├── scripts/
+│   ├── build_all.py            # Stage orchestration, manifest, rollback, --check/--no-network
 │   ├── build_pathogens.py      # NCBI enrichment, validation, JSON/SQLite exports
 │   ├── build_effectors_host_proteins.py  # Protein enrichment, validation, exports
+│   ├── build_interactions.py   # Interaction/evidence tables and ID registries
+│   ├── analyze_interactions.py # Derived interaction-analysis artifact
+│   ├── build_geo.py            # GEO ingest, contrasts, gene mapping, omics catalog
+│   ├── discover_geo.py         # Review-gated GEO candidate discovery
+│   ├── geo_client.py / geo_omics.py  # GEO E-utilities/FTP client and omics build helpers
 │   ├── api_clients.py          # UniProt/InterPro/Pfam/STRING clients
-│   └── http_client.py          # Shared HTTP, caching, throttling, retries
+│   ├── http_client.py          # Shared HTTP, caching, throttling, retries
+│   ├── build_common.py / io_utils.py / identifiers.py  # Shared build helpers and stable IDs
 ├── data/
 │   ├── pathomap-dataset.json   # Generated; loaded by the app
 │   ├── sample-dataset.json     # Generated; built-in sample
@@ -85,7 +102,8 @@ host-pathogen-tracker/
 │   ├── schema.sql              # Generated SQLite DDL
 │   ├── classification-mapping.json  # Manually maintained classification map
 │   ├── schema/                 # Generated JSON Schema
-│   └── sources/                # Curated seeds, overrides and API caches
+│   ├── derived/                # Generated analysis artifacts (interaction_analysis, geo/, effector_features)
+│   └── sources/                # Curated seeds, overrides, registries and API caches
 └── docs/                       # Documentation (see docs/README.md)
 ```
 
@@ -109,6 +127,8 @@ Vanilla ES modules, no build step, no external dependencies.
 | `js/ui/upload.js` | Legacy upload bar, no longer booted | `initUpload()` (unused) |
 | `js/views/database.js` | Seven-tab database browser rendering | `initDatabase()`, `renderDatabase()` |
 | `js/data/interaction-analysis.js` | Fetch optional Phase 4 analysis artifact | `loadInteractionAnalysis()` |
+| `js/data/omics-loader.js` | Fetch and attach the GEO omics catalog | `loadOmicsCatalog()`, `attachOmicsCatalog()` |
+| `js/data/identifiers.js` | PM-* entity-ID validation and normalization | `makeEntityId()`, `isEntityId()`, `canonicalEntityId()` |
 | `js/analysis/network.js` | Derived/dataset network model, filtering, detail joins | `buildNetworkModel()`, `filterNetwork()`, `buildNodeDetail()`, `buildEdgeDetail()` |
 | `js/views/interaction-network.js` | Layered SVG network, selection, details, SVG export | `createNetworkView()` |
 | `js/utils/export.js` | Download, CSV and XML helpers | `downloadText()`, `toCsv()`, `escapeXml()` |
@@ -141,7 +161,7 @@ provenance matches, otherwise it falls back to the normalized interaction tables
 |---|---|
 | Database tables | Tabs: `pathogens` (53), `effectors` (246), `host_targets` (129), `host_proteins` (33), `interactions` (39), `references` (58), `interaction_evidence` (69). |
 | Navigation | Home, Database and Interaction Analysis |
-| Generated analyses | Interaction Analysis network page implemented; seven other modules planned |
+| Generated analyses | All eight module pages implemented |
 | Research & Methods page | Not implemented |
 
 **Navigation:** one workspace plus a dedicated page for each of the eight analysis modules.
@@ -150,7 +170,7 @@ Transparency stays in the footer; every page shares the same module nav.
 | Page | Purpose | Contents |
 |---|---|---|
 | Workspace | Load data and preview every module together | Upload/paste, dataset loaders, summary cards with module-page links, inline readiness assessment with filters and export, inline data table, export |
-| Module pages | Run and inspect one module | `interaction-analysis.html`, `sequence-analysis.html`, `pathway-analysis.html`, `functional-enrichment.html`, `protein-network-analysis.html`, `comparative-pathogen-analysis.html`, `host-response-analysis.html` |
+| Module pages | Run and inspect one module | `interaction-analysis.html`, `sequence-analysis.html`, `pathway-analysis.html`, `functional-enrichment.html`, `protein-network-analysis.html`, `comparative-pathogen-analysis.html`, `host-response-analysis.html`, `geo-omics.html` |
 | Transparency | Interpretation and limitations | Footer-linked `pages/transparency.html` |
 
 **Rules**
@@ -177,7 +197,9 @@ Transparency stays in the footer; every page shares the same module nav.
 | Pathogens | `build_pathogens.py` | `pathogens_seed.json`, `pathogen_overrides.json`, NCBI APIs | `pathomap-dataset.json`, `pathomap.db`, `schema.sql`, `schema/pathogens.schema.json` |
 | Proteins | `build_effectors_host_proteins.py` | `effectors_seed.json`, `host_proteins_seed.json`, `effector_uniprot_mapping.json`, UniProt/InterPro/Pfam/STRING APIs | Updated `pathomap-dataset.json`, `sample-dataset.json`, `pathomap.db`, `schema.sql` |
 | Interactions | `build_interactions.py` | Dataset effectors/host targets/host proteins, interaction seeds, ID registries | `interactions`, `interaction_evidence`, updated dataset/sample, SQLite tables, registries |
-| Analysis | `analyze_interactions.py` | Validated dataset interactions/evidence | `data/derived/interaction_analysis.json` |
+| Analysis | `analyze_interactions.py` | Validated dataset interactions/evidence | `data/derived/interaction_analysis.json`, `interaction_analysis_sample.json` |
+| GEO omics | `build_geo.py` | `geo_series_seeds.json`, `data/sources/geo/` caches | `data/derived/geo/geo_catalog.json`, `gene_protein_map.json`, `studies/<GSE>.json`, `schema/geo_omics.schema.json` |
+| GEO discovery | `discover_geo.py` (manual) | `geo_search_config.json`, NCBI E-utilities | `geo_series_candidates.json` review file (never ingested directly) |
 | Orchestration | `build_all.py` | All stages above | Full artifact set, `data/build-manifest.json`, automatic rollback on failure |
 
 Run order matters: proteins expect the pathogens dataset, interactions expect resolved proteins,

@@ -77,12 +77,17 @@ export function buildContingencyData(resultOrRows, row = null) {
   const n = numeric(selected?.n) || metricValue(result, 'Query proteins');
   const K = numeric(selected?.K);
   const k = numeric(selected?.k);
+  const reported = Number(selected?.expected);
+  const expected = Number.isFinite(reported) && reported > 0
+    ? reported
+    : (N ? (n * K) / N : 0);
   return {
     N,
     n,
     K,
     k,
-    expected: N ? round((n * K) / N, 3) : 0,
+    expected: round(expected, 3),
+    fold_enrichment: expected > 0 ? round(k / expected, 3) : 0,
     pathway: selected?.pathway || 'All tested terms',
   };
 }

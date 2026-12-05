@@ -1,0 +1,197 @@
+{
+  "metrics": [
+    {
+      "label": "Processes represented",
+      "value": "3"
+    },
+    {
+      "label": "Effector-linked proteins",
+      "value": "5"
+    },
+    {
+      "label": "Mechanisms recorded",
+      "value": "5"
+    }
+  ],
+  "findings": [
+    "[object Object]: 5 protein(s) across 3 pathogen(s)",
+    "Cytoskeleton organization: 1 protein(s) across 1 pathogen(s)",
+    "Endocytic pathway: 1 protein(s) across 1 pathogen(s)"
+  ],
+  "tables": [
+    {
+      "title": "Affected processes",
+      "columns": [
+        {
+          "key": "process",
+          "label": "Process"
+        },
+        {
+          "key": "proteins",
+          "label": "Proteins"
+        },
+        {
+          "key": "pathogens",
+          "label": "Pathogens"
+        },
+        {
+          "key": "pathogen_names",
+          "label": "Pathogen names"
+        },
+        {
+          "key": "mechanisms",
+          "label": "Mechanisms"
+        },
+        {
+          "key": "evidence_classes",
+          "label": "Evidence classes"
+        }
+      ],
+      "rows": [
+        {
+          "process": "[object Object]",
+          "proteins": 5,
+          "pathogens": 3,
+          "pathogen_names": "Salmonella enterica serovar Typhimurium, Mycobacterium tuberculosis, Anaplasma phagocytophilum",
+          "mechanisms": "Binds SKIP displacing Rab9, Binds/stabilizes actin filaments, Suppresses Rab7-dependent recruitment, Inhibits Ca2+ signaling, Antigenic variation; immune evasion",
+          "evidence_classes": "annotation-derived, experimental"
+        },
+        {
+          "process": "Cytoskeleton organization",
+          "proteins": 1,
+          "pathogens": 1,
+          "pathogen_names": "Salmonella enterica serovar Typhimurium",
+          "mechanisms": "Binds/stabilizes actin filaments",
+          "evidence_classes": "annotation-derived, experimental"
+        },
+        {
+          "process": "Endocytic pathway",
+          "proteins": 1,
+          "pathogens": 1,
+          "pathogen_names": "Salmonella enterica serovar Typhimurium",
+          "mechanisms": "Suppresses Rab7-dependent recruitment",
+          "evidence_classes": "annotation-derived, experimental"
+        }
+      ]
+    },
+    {
+      "title": "Mechanism distribution",
+      "columns": [
+        {
+          "key": "mechanism",
+          "label": "Mechanism"
+        },
+        {
+          "key": "count",
+          "label": "Interactions"
+        }
+      ],
+      "rows": [
+        {
+          "mechanism": "Binds SKIP displacing Rab9",
+          "count": 1
+        },
+        {
+          "mechanism": "Binds/stabilizes actin filaments",
+          "count": 1
+        },
+        {
+          "mechanism": "Suppresses Rab7-dependent recruitment",
+          "count": 1
+        },
+        {
+          "mechanism": "Inhibits Ca2+ signaling",
+          "count": 1
+        },
+        {
+          "mechanism": "Antigenic variation; immune evasion",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "title": "Evidence classes",
+      "columns": [
+        {
+          "key": "evidence_class",
+          "label": "Evidence class"
+        },
+        {
+          "key": "count",
+          "label": "Records"
+        }
+      ],
+      "rows": [
+        {
+          "evidence_class": "annotation-derived",
+          "count": 5
+        },
+        {
+          "evidence_class": "experimental",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "title": "Cross-pathogen process presence",
+      "columns": [
+        {
+          "key": "process",
+          "label": "Process"
+        },
+        {
+          "key": "PM-PAT-0001",
+          "label": "Salmonella enterica serovar Typhimurium"
+        },
+        {
+          "key": "PM-PAT-0003",
+          "label": "Mycobacterium tuberculosis"
+        },
+        {
+          "key": "PM-PAT-0013",
+          "label": "Anaplasma phagocytophilum"
+        },
+        {
+          "key": "PM-PAT-0032",
+          "label": "Bacillus anthracis"
+        },
+        {
+          "key": "PM-PAT-0048",
+          "label": "Acinetobacter baumannii"
+        }
+      ],
+      "rows": [
+        {
+          "process": "[object Object]",
+          "PM-PAT-0001": 1,
+          "PM-PAT-0003": 1,
+          "PM-PAT-0013": 1,
+          "PM-PAT-0032": 0,
+          "PM-PAT-0048": 0
+        },
+        {
+          "process": "Cytoskeleton organization",
+          "PM-PAT-0001": 1,
+          "PM-PAT-0003": 0,
+          "PM-PAT-0013": 0,
+          "PM-PAT-0032": 0,
+          "PM-PAT-0048": 0
+        },
+        {
+          "process": "Endocytic pathway",
+          "PM-PAT-0001": 1,
+          "PM-PAT-0003": 0,
+          "PM-PAT-0013": 0,
+          "PM-PAT-0032": 0,
+          "PM-PAT-0048": 0
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Process association comes from annotations, not a measured cellular response.",
+    "Direction and mechanism are reported only when the upload records them.",
+    "Evidence classes are shown beside each process so inference strength stays visible."
+  ],
+  "warnings": []
+}

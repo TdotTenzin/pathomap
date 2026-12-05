@@ -15,6 +15,7 @@ export const MODULE_PAGES = {
   'protein-network-analysis': 'protein-network-analysis.html',
   'comparative-pathogen-analysis': 'comparative-pathogen-analysis.html',
   'host-response-analysis': 'host-response-analysis.html',
+  'geo-omics-integration': 'geo-omics.html',
 };
 
 export const PAGED_MODULE_IDS = Object.keys(MODULE_PAGES);

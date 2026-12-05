@@ -35,6 +35,13 @@ this repository; tables are rebuilt from `data/sources/` one stage at a time.
 | `data/schema/pathogens.schema.json` | Generated | JSON Schema for the dataset envelope and pathogen rows. |
 | `data/derived/interaction_analysis.json` | Generated | Interaction validation, statistics and network artifact. |
 | `data/derived/effector_features.json` | Generated | Per-effector sequence metrics snapshot; not merged into effector rows by the web app. |
+| `data/derived/geo/geo_catalog.json` | Generated | Separate GEO omics layer (`omics_*` arrays); never merged into curated interactions. |
+| `data/derived/geo/studies/<GSE>.json` | Generated | Per-study matrix, sample, feature, contrast and result artifact; produced per approved series (none yet — `geo_series_seeds.json` is empty). |
+| `data/schema/geo_omics.schema.json` | Generated | JSON Schema for the GEO omics catalog. |
+| `data/sources/geo_search_config.json` | Source | GEO discovery queries and inclusion filters for `discover_geo.py`. |
+| `data/sources/geo_series_seeds.json` | Source | Review-approved GEO series ingested by `build_geo.py`. |
+| `data/sources/geo_contrast_overrides.json` | Source | Manual contrast confirmations for series where automatic classification is ambiguous. |
+| `data/sources/geo/` | Cache + registry | GEO E-utilities/FTP responses plus `omics_ids.json` (`PM-OMX`/`PM-OMS`/`PM-OMC` assignments). |
 
 ## Table relationships
 
@@ -81,6 +88,9 @@ Canonical IDs use the form `PM-<TYPE>-<NNNN>`:
 | Host target | `PM-TGT` | `PM-TGT-0001` | Registry keyed by normalized target name |
 | Interaction | `PM-INT` | `PM-INT-0001` | Registry keyed by effector/host-protein pair |
 | Interaction evidence | `PM-EVD` | `PM-EVD-0001` | Registry keyed by source evidence |
+| GEO study | `PM-OMX` | `PM-OMX-0001` | Registry keyed by GSE accession |
+| GEO sample | `PM-OMS` | `PM-OMS-0001` | Position within a parsed series matrix |
+| GEO contrast | `PM-OMC` | `PM-OMC-0001` | Registry keyed by study and sample groups |
 
 Rules:
 

@@ -25,33 +25,38 @@
 
 :root {
   --color-bg: #ffffff;
-  --color-bg-alt: #f4f7fb;
-  --color-blue: #2563eb;
-  --color-blue-light: #dbeafe;
-  --color-blue-mid: #3b82f6;
-  --color-accent: #0ea5e9;
-  --color-text: #1e293b;
-  --color-text-muted: #64748b;
-  --color-border: #e2e8f0;
+  --color-bg-alt: #f8f9fa;
+  --color-magenta: #c026d3;
+  --color-magenta-light: #f5d0fe;
+  --color-magenta-mid: #a855f7;
+  --color-cyan: #0891b2;
+  --color-cyan-light: #cffafe;
+  --color-purple: #7c3aed;
+  --color-purple-light: #ede9fe;
+  --color-accent: #c026d3;
+  --color-text: #1f2937;
+  --color-text-muted: #4b5563;
+  --color-border: #d1d5db;
   --color-card: #ffffff;
-  --color-highlight: #eff6ff;
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-error: #b91c1c;
-  --badge-green-bg: #dcfce7;
-  --badge-green-text: #166534;
-  --badge-blue-bg: #dbeafe;
-  --badge-blue-text: #1e40af;
-  --focus-ring: rgba(37, 99, 235, 0.1);
-  --network-pathogen: #7c3aed;
-  --network-effector: #2563eb;
-  --network-host: #0f766e;
-  --network-target: #b45309;
-  --evidence-experimental: #16a34a;
+  --color-highlight: #fdf4ff;
+  --color-success: #059669;
+  --color-warning: #d97706;
+  --color-error: #dc2626;
+  --badge-green-bg: #d1fae5;
+  --badge-green-text: #065f46;
+  --badge-magenta-bg: #f5d0fe;
+  --badge-magenta-text: #86198f;
+  --focus-ring: rgba(192, 38, 211, 0.15);
+  --network-pathogen: #9333ea;
+  --network-effector: #c026d3;
+  --network-host: #0891b2;
+  --network-target: #ea580c;
+  --evidence-experimental: #059669;
   --evidence-predicted: #d97706;
-  --evidence-annotation-derived: #2563eb;
-  --evidence-hypothetical: #64748b;
+  --evidence-annotation-derived: #7c3aed;
+  --evidence-hypothetical: #6b7280;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: "Georgia", "Times New Roman", Times, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
@@ -62,40 +67,44 @@
   --radius: 8px;
   --radius-lg: 12px;
   --radius-pill: 999px;
-  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.05);
-  --shadow-hover: 0 4px 24px rgba(37,99,235,0.12);
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-hover: 0 4px 24px rgba(192, 38, 211, 0.18);
   --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 [data-theme="dark"] {
-  --color-bg: #0f172a;
-  --color-bg-alt: #1e293b;
-  --color-blue: #60a5fa;
-  --color-blue-light: #1e3a5f;
-  --color-blue-mid: #3b82f6;
-  --color-accent: #38bdf8;
-  --color-text: #e2e8f0;
-  --color-text-muted: #94a3b8;
-  --color-border: #334155;
-  --color-card: #1e293b;
-  --color-highlight: #1e293b;
-  --color-success: #4ade80;
+  --color-bg: #111827;
+  --color-bg-alt: #1f2937;
+  --color-magenta: #e879f9;
+  --color-magenta-light: #701a75;
+  --color-magenta-mid: #c084fc;
+  --color-cyan: #22d3ee;
+  --color-cyan-light: #164e63;
+  --color-purple: #a78bfa;
+  --color-purple-light: #5b21b6;
+  --color-accent: #e879f9;
+  --color-text: #f3f4f6;
+  --color-text-muted: #9ca3af;
+  --color-border: #374151;
+  --color-card: #1f2937;
+  --color-highlight: #4a044e;
+  --color-success: #34d399;
   --color-warning: #fbbf24;
   --color-error: #f87171;
   --badge-green-bg: #064e3b;
   --badge-green-text: #6ee7b7;
-  --badge-blue-bg: #1e3a5f;
-  --badge-blue-text: #93c5fd;
-  --focus-ring: rgba(96, 165, 250, 0.15);
-  --network-pathogen: #a78bfa;
-  --network-effector: #60a5fa;
-  --network-host: #2dd4bf;
-  --network-target: #fbbf24;
-  --evidence-experimental: #4ade80;
+  --badge-magenta-bg: #701a75;
+  --badge-magenta-text: #f5d0fe;
+  --focus-ring: rgba(232, 121, 249, 0.2);
+  --network-pathogen: #c084fc;
+  --network-effector: #e879f9;
+  --network-host: #22d3ee;
+  --network-target: #fb923c;
+  --evidence-experimental: #34d399;
   --evidence-predicted: #fbbf24;
-  --evidence-annotation-derived: #60a5fa;
-  --evidence-hypothetical: #94a3b8;
+  --evidence-annotation-derived: #a78bfa;
+  --evidence-hypothetical: #9ca3af;
 }
 
 html {
@@ -113,9 +122,10 @@ body {
 }
 
 h1, h2, h3, h4 {
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 h2 {
@@ -134,7 +144,7 @@ p {
 }
 
 a {
-  color: var(--color-blue);
+  color: var(--color-magenta);
   text-decoration: underline;
   text-underline-offset: 2px;
   transition: color var(--transition-fast);

@@ -17,7 +17,14 @@ export const MECHANISM_TITLE = 'Mechanism distribution';
 export const PRESENCE_TITLE = 'Cross-pathogen process presence';
 
 export function filterHostResponseResult(result, filters = {}) {
-  return filterResultTable(result, PROCESS_TITLE, filters, ['process', 'pathogen_names']);
+  return filterResultTable(
+    result,
+    PROCESS_TITLE,
+    filters,
+    ['process', 'pathogen_names'],
+    { process: 'process' },
+    { pathogen: 'pathogen_names' }
+  );
 }
 
 export function buildProcessData(resultOrRows, limit = 12) {

@@ -59,30 +59,29 @@
         <li class="nav-module"><a href="/pages/protein-network-analysis.html" title="Analyze protein interaction network structure and centrality">Protein network</a></li>
         <li class="nav-module"><a href="/pages/comparative-pathogen-analysis.html" title="Compare pathogens by effector repertoire similarity">Comparative</a></li>
         <li class="nav-module"><a href="/pages/host-response-analysis.html" title="Explore host cellular processes targeted by pathogens">Host response</a></li>
+        <li class="nav-module"><a href="/pages/geo-omics.html" title="Compare host gene expression during infection with known effector targets">GEO omics</a></li>
       </ul>
       <button class="dark-toggle" id="dark-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">&#9790;</button>
     </div>
   </nav>
 
-  <!-- Hero: project purpose and research objective -->
+  <!-- Hero: project purpose and domain context -->
   <header id="hero">
     <div class="container">
       <h1 class="hero-title">PathoMap</h1>
       <p class="hero-subtitle">
-        PathoMap is a curated host&ndash;pathogen resource for connecting bacterial <span title="Microorganisms that cause disease">pathogens</span>, their <span title="Proteins secreted by pathogens to manipulate host cell functions">effector</span>
-        proteins, and the <span title="Proteins in the host organism that are targeted by pathogen effectors">host proteins</span> they target. Every relationship carries stable IDs, an <span title="Categorization of the strength and type of supporting evidence (e.g., experimental, computational)">evidence class</span>,
-        and a citation, so you can see what is known, how it is supported, and what remains uncertain.
+        A curated resource for bacterial effector proteins and their host targets. Each effector–host relationship carries stable identifiers, evidence classification, and primary literature citations.
       </p>
 
       <div class="research-objective">
-        <p class="section-label">Research Objective</p>
+        <p class="section-label">Scope and Access</p>
         <h2 class="research-question">
-          How do bacterial <span title="Proteins secreted by pathogens to manipulate host cell functions">effectors</span> connect to <span title="Proteins in the host organism that are targeted by pathogen effectors">host proteins</span> and pathways, and how strong is the evidence?
+          Effector-target relationships across bacterial pathogens
         </h2>
         <ul class="research-list">
-          <li><strong>Background:</strong> Published evidence for <span title="Proteins secreted by pathogens to manipulate host cell functions">effector</span>&ndash;<span title="Proteins in the host organism that are targeted by pathogen effectors">host</span> relationships is scattered across studies and databases. Broad annotations or shared pathways can be mistaken for direct interactions.</li>
-          <li><strong>Methods:</strong> Browse curated <span title="Microorganisms that cause disease">pathogens</span>, <span title="Proteins secreted by pathogens to manipulate host cell functions">effectors</span>, <span title="Proteins in the host organism that are targeted by pathogen effectors">host proteins</span>, interactions, and references. Filter, sort, and export the tables, and inspect the provenance behind each relationship.</li>
-          <li><strong>Approach:</strong> Upload your own rows to compute interaction insights and compare them with the curated dataset. Generated results are labelled by <span title="Categorization of the strength and type of supporting evidence (e.g., experimental, computational)">evidence class</span> and state exactly what is missing when data are insufficient.</li>
+          <li><strong>Dataset:</strong> 53 bacterial pathogens, 246 effector proteins, 33 human host proteins, 39 resolved interactions with evidence provenance. All entities carry stable PM-IDs for reproducible analysis.</li>
+          <li><strong>Evidence classification:</strong> Relationships are labeled as experimental, predicted, annotation-derived, or hypothetical. Each edge cites primary literature or database accession.</li>
+          <li><strong>Analysis:</strong> Browse tables by pathogen, effector, or host protein. Export JSON/CSV/SVG. Upload your own data to compute interaction networks and compare against the curated set.</li>
         </ul>
       </div>
     </div>
@@ -94,11 +93,9 @@
       <div class="container">
         <header class="section-header">
           <p class="section-label">Discovery Workspace</p>
-          <h2 class="section-title">Upload Data. Get Insights.</h2>
+          <h2 class="section-title">Load or upload data</h2>
           <p class="section-subtitle">
-            Paste or upload your results, or load a curated/sample dataset. Compact module summaries
-            and the full readiness assessment stay linked to the rows below; open a module page
-            whenever you want the full results.
+            Paste or upload CSV/TSV/JSON, or load the curated dataset. Module summaries compute directly from the loaded rows; navigate to module pages for detailed analysis.
           </p>
         </header>
 

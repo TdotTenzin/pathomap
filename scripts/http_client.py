@@ -33,7 +33,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Optional
 
-from io_utils import write_text
+from io_utils import write_bytes, write_text
 
 
 class ApiError(RuntimeError):
@@ -179,6 +179,51 @@ def http_text(
             if attempt < 2:
                 time.sleep(1.5 * (attempt + 1))
 
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last_error = exc
+            if attempt < 2:
+                time.sleep(1.5 * (attempt + 1))
+
+    raise ApiError(f"request failed: {url}\n{last_error}")
+
+
+def http_bytes(
+    url: str,
+    args: argparse.Namespace,
+    cache_path: Optional[Path] = None,
+    rate_limit: Optional[float] = None,
+    user_agent: str = "PathoMap/2.0 (build script; contact: local development)",
+) -> bytes:
+    """Fetch binary data with the same caching, throttling and retry rules."""
+    refresh = bool(getattr(args, "refresh", False))
+    no_network = bool(getattr(args, "no_network", False))
+
+    if cache_path is not None and cache_path.exists() and not refresh:
+        return cache_path.read_bytes()
+
+    if no_network:
+        raise ApiError(f"network access disabled and cache is missing: {cache_path}")
+
+    last_error: Optional[Exception] = None
+    for attempt in range(3):
+        try:
+            _throttle(url, rate_limit)
+            request = urllib.request.Request(url, headers={"User-Agent": user_agent})
+            with urllib.request.urlopen(request, timeout=60) as response:
+                payload = response.read()
+                if cache_path is not None:
+                    write_bytes(cache_path, payload)
+                return payload
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code in (429, 502, 503, 504):
+                retry_after = _parse_retry_after(dict(exc.headers))
+                if retry_after is not None:
+                    if attempt < 2:
+                        time.sleep(retry_after)
+                    continue
+            if attempt < 2:
+                time.sleep(1.5 * (attempt + 1))
         except (urllib.error.URLError, TimeoutError) as exc:
             last_error = exc
             if attempt < 2:

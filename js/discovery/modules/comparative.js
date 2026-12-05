@@ -1,6 +1,7 @@
 /* Module 06 - Comparative Pathogen Analysis (descriptive similarity, no evolutionary claim). */
 
 import { eligible, jaccard, round } from '../utils.js';
+import { buildPathogenLookup, resolvePathogen } from '../identifier-resolution.js';
 
 function mergeClusters(clusters, similarity) {
   let current = clusters.map((cluster) => [...cluster]);
@@ -38,20 +39,20 @@ export default {
     const effectors = dataset.effectors || [];
     const interactions = dataset.interactions || [];
     const effectorById = new Map(effectors.map((effector) => [effector.entity_id, effector]));
+    const pathogenLookup = buildPathogenLookup(pathogens);
 
     const effectorsByPathogen = new Map(pathogens.map((pathogen) => [pathogen.entity_id, new Set()]));
     const targetsByPathogen = new Map(pathogens.map((pathogen) => [pathogen.entity_id, new Set()]));
 
     effectors.forEach((effector) => {
-      const pathogenId = effector.pathogen_id;
-      const pathogen = pathogens.find((item) => item.pathogen_id === pathogenId || item.entity_id === pathogenId);
+      const pathogen = resolvePathogen(effector, pathogenLookup);
       if (!pathogen || !effectorsByPathogen.has(pathogen.entity_id)) return;
       effectorsByPathogen.get(pathogen.entity_id).add(effector.effector_name || effector.entity_id);
     });
 
     interactions.forEach((interaction) => {
       const effector = effectorById.get(interaction.effector_id);
-      const pathogen = pathogens.find((item) => item.pathogen_id === effector?.pathogen_id || item.entity_id === effector?.pathogen_id);
+      const pathogen = resolvePathogen(effector, pathogenLookup);
       if (!pathogen || !interaction.host_protein_id) return;
       targetsByPathogen.get(pathogen.entity_id).add(interaction.host_protein_id);
     });

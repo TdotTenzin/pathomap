@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PathoMap GEO omics catalog",
+  "type": "object",
+  "required": [
+    "meta",
+    "omics_studies",
+    "omics_samples",
+    "omics_features",
+    "omics_contrasts",
+    "omics_results"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object"
+    },
+    "omics_studies": {
+      "type": "array"
+    },
+    "omics_samples": {
+      "type": "array"
+    },
+    "omics_features": {
+      "type": "array"
+    },
+    "omics_contrasts": {
+      "type": "array"
+    },
+    "omics_results": {
+      "type": "array"
+    }
+  }
+}

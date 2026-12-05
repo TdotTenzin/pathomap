@@ -1,6 +1,9 @@
 /* Module 04 - Functional Enrichment (hypergeometric test with Benjamini-Hochberg FDR). */
 
 import { annotationLabels, eligible, round, unique } from '../utils.js';
+import { buildProteinLookup, reportResolutionResults, resolveHostProtein } from '../identifier-resolution.js';
+
+export const FDR_THRESHOLD = 0.05;
 
 const factorialCache = [0, 0];
 
@@ -16,7 +19,7 @@ function logChoose(n, k) {
   return logFactorial(n) - logFactorial(k) - logFactorial(n - k);
 }
 
-function hypergeometricSurvival(N, K, n, k) {
+export function hypergeometricSurvival(N, K, n, k) {
   if (k <= 0) return 1;
   const upper = Math.min(n, K);
   if (k > upper) return 0;
@@ -25,13 +28,17 @@ function hypergeometricSurvival(N, K, n, k) {
   let logSum = -Infinity;
   for (let i = k; i <= upper; i += 1) {
     const term = logChoose(K, i) + logChoose(N - K, n - i) - denominator;
-    if (term > logSum) logSum = term;
-    else if (term > -Infinity) logSum += Math.log1p(Math.exp(term - logSum));
+    if (term === -Infinity) continue;
+    // Stable log-add: never discard the accumulated mass when a later term
+    // becomes the new maximum.
+    logSum = term > logSum
+      ? term + Math.log1p(Math.exp(logSum - term))
+      : logSum + Math.log1p(Math.exp(term - logSum));
   }
-  return Math.exp(logSum);
+  return Math.min(1, Math.exp(logSum));
 }
 
-function benjaminiHochberg(pValues) {
+export function benjaminiHochberg(pValues) {
   const indexed = pValues.map((p, index) => ({ p, index }));
   indexed.sort((a, b) => a.p - b.p);
   const m = indexed.length;
@@ -63,37 +70,45 @@ export default {
 
   canRun(dataset) {
     const reasons = [];
-    const annotated = (dataset?.host_proteins || []).filter((protein) => pathwaysFor(protein).length > 0);
-    if (annotated.length < 2) reasons.push('At least two annotated host proteins are required.');
+    const proteins = dataset?.host_proteins || [];
+    if (proteins.length < 2) reasons.push('At least two host proteins are required to define a background.');
+    if (!proteins.some((protein) => pathwaysFor(protein).length > 0)) {
+      reasons.push('Pathway annotations are required to define tested terms.');
+    }
     if ((dataset?.interactions?.length || 0) === 0) reasons.push('Interactions are required to define the query protein set.');
     return eligible(reasons.length === 0, reasons);
   },
 
   run(dataset) {
     const proteins = dataset.host_proteins || [];
-    const annotated = proteins.filter((protein) => pathwaysFor(protein).length > 0);
-    const keyOf = (protein) => protein.entity_id ?? protein.host_protein_id;
-    const byAnyId = new Map();
-    annotated.forEach((protein) => {
-      [protein.entity_id, protein.host_protein_id].forEach((id) => {
-        if (id !== undefined && id !== null) byAnyId.set(id, protein);
-      });
+
+    // The background universe is every distinct host protein in the upload.
+    // Unannotated proteins belong to the universe but to no pathway term, which
+    // is what the hypergeometric N/K/n/k contingency table assumes.
+    const proteinLookup = buildProteinLookup(proteins);
+    const { universe } = proteinLookup;
+    const N = universe.size;
+
+    const interactions = dataset.interactions || [];
+    const resolved = interactions.map((interaction) => resolveHostProtein(interaction, proteinLookup));
+
+    const query = new Set();
+    resolved.forEach((key) => {
+      if (key) query.add(key);
     });
-    const queryIds = new Set(
-      (dataset.interactions || [])
-        .map((interaction) => byAnyId.get(interaction.host_protein_id))
-        .filter(Boolean)
-        .map(keyOf)
-    );
-    const query = annotated.filter((protein) => queryIds.has(keyOf(protein)));
-    const N = annotated.length;
-    const n = query.length;
+    const n = query.size;
+
+    // Log resolution statistics
+    const resolutionStats = reportResolutionResults(resolved, interactions, 'host protein');
+    if (resolutionStats.unresolved > 0) {
+      console.warn('Identifier resolution:', resolutionStats);
+    }
 
     const pathwaySets = new Map();
-    annotated.forEach((protein) => {
+    [...universe.entries()].forEach(([key, protein]) => {
       pathwaysFor(protein).forEach((pathway) => {
         const set = pathwaySets.get(pathway) || new Set();
-        set.add(keyOf(protein));
+        set.add(key);
         pathwaySets.set(pathway, set);
       });
     });
@@ -101,7 +116,7 @@ export default {
     const terms = [...pathwaySets.entries()].map(([pathway, ids]) => ({
       pathway,
       K: ids.size,
-      k: [...ids].filter((id) => queryIds.has(id)).length,
+      k: [...ids].filter((id) => query.has(id)).length,
       ids,
     }));
 
@@ -110,24 +125,34 @@ export default {
 
     const rows = terms
       .map((term, index) => {
-        const contributors = annotated
-          .filter((protein) => term.ids.has(keyOf(protein)) && queryIds.has(keyOf(protein)))
-          .map((protein) => protein.protein_name || protein.entity_id);
+        const expected = N ? (n * term.K) / N : 0;
+        const contributors = [...universe.entries()]
+          .filter(([key]) => term.ids.has(key) && query.has(key))
+          .map(([, protein]) => protein.protein_name || protein.entity_id);
+        const pValue = round(pValues[index], 6);
+        const qValue = round(qValues[index], 6);
         return {
           pathway: term.pathway,
           k: term.k,
           n,
           K: term.K,
           N,
-          p_value: round(pValues[index], 6),
-          q_value: round(qValues[index], 6),
-          significant: qValues[index] <= 0.05 ? 'yes' : 'no',
+          expected: round(expected, 6),
+          fold_enrichment: expected > 0 ? round(term.k / expected, 6) : 0,
+          p_value: pValue,
+          q_value: qValue,
+          significant: qValue <= FDR_THRESHOLD ? 'yes' : 'no',
           contributing_proteins: contributors.join(', ') || '—',
         };
       })
       .sort((a, b) => a.q_value - b.q_value || b.k - a.k);
 
     const significant = rows.filter((row) => row.significant === 'yes');
+    const warnings = [];
+    if (n < 3) warnings.push('Fewer than three query proteins; interpret enrichment cautiously.');
+    if (resolutionStats.unresolved > 0) {
+      warnings.push(`${resolutionStats.unresolved} interaction row(s) could not be matched to a host protein in the background.`);
+    }
 
     return {
       metrics: [
@@ -148,18 +173,19 @@ export default {
             { key: 'N', label: 'N' },
             { key: 'p_value', label: 'p-value' },
             { key: 'q_value', label: 'q-value' },
-            { key: 'significant', label: 'FDR ≤ 0.05' },
+            { key: 'significant', label: `FDR ≤ ${FDR_THRESHOLD}` },
             { key: 'contributing_proteins', label: 'Contributing proteins' },
           ],
           rows,
         },
       ],
       notes: [
-        'Background = all annotated host proteins in the upload; query = host proteins with uploaded interactions.',
+        'Background = every distinct host protein in the upload (annotated or not); query = host proteins linked by uploaded interactions.',
+        'Expected overlap is n × K / N; fold enrichment is k / expected.',
         'q-values use Benjamini-Hochberg correction across all tested pathways.',
         'Small sets and incomplete annotations produce unstable results; do not treat q-values as proof of mechanism.',
       ],
-      warnings: n < 3 ? ['Fewer than three query proteins; interpret enrichment cautiously.'] : [],
+      warnings,
     };
   },
 

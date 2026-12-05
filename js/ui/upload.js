@@ -41,7 +41,7 @@ import {
     setDataset,
 } from '../data/loader.js';
 import { SCHEMA_VERSION } from '../data/schema.js';
-import { validateDataset } from '../utils/dataset.js';
+import { validateDataset, computeDatasetQuality } from '../utils/dataset.js';
 import { downloadText } from '../utils/export.js';
 import { pluralize } from '../utils/format.js';
 
@@ -80,6 +80,10 @@ function applyDataset(data, sourceLabel) {
 
   const updatedDataset = setDataset(data);
 
+  // Compute and log quality metrics
+  const quality = computeDatasetQuality(data);
+  console.log('Dataset quality metrics:', quality);
+
   // Refresh database and analysis eligibility
   renderCallback(updatedDataset);
 
@@ -87,8 +91,12 @@ function applyDataset(data, sourceLabel) {
     ? updatedDataset.pathogens.length
     : 0;
 
+  const qualitySuffix = quality.overall.score > 0
+    ? ` (quality: ${quality.overall.score}%)`
+    : '';
+
   setUploadStatus(
-    `${sourceLabel} loaded: ${pluralize(count, 'pathogen')}.${formatWarningSuffix(result.warnings)}`,
+    `${sourceLabel} loaded: ${pluralize(count, 'pathogen')}.${qualitySuffix}${formatWarningSuffix(result.warnings)}`,
     result.warnings.length ? 'warning' : 'success'
   );
 

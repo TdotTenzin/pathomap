@@ -60,7 +60,14 @@ import {
   RESOLUTION_STATUS_VALUES,
   INTERACTION_EVIDENCE_CLASS_VALUES,
 } from '../data/schema.js';
-import { isEntityId, makeEntityId } from '../data/identifiers.js';
+import {
+  canonicalEntityId,
+  cleanIdentifier,
+  isEntityId,
+  makeEntityId,
+  normalizeAccession,
+} from '../data/identifiers.js';
+import { OMICS_ARRAYS } from '../data/omics-schema.js';
 import { calculateFeatures, SEQUENCE_FEATURE_KEYS } from '../experiment/features.js';
 
 // ---------------------------------------------------------------------------
@@ -107,6 +114,13 @@ function asArray(value) {
 // Normalize an array of scalar strings (references, aliases, evidence URLs)
 function asStringArray(value) {
   return asArray(value).map(cleanString).filter(Boolean);
+}
+
+// Accept pathway annotations from either the canonical array column or the
+// convenience "pathways" list used by CSV/JSON uploads.
+function annotationArray(value) {
+  const values = Array.isArray(value) ? value : String(value ?? '').split(/[;,|]/);
+  return [...new Set(values.map(cleanIdentifier).filter(Boolean))];
 }
 
 // Normalize an array of member objects (host-target family/complex members)
@@ -200,9 +214,10 @@ function inferGenus(name) {
 // Preserve a valid, unused entity ID; otherwise derive one from the curated
 // numeric key (pathogens/host proteins) or assign the next free sequence.
 function normalizeEntityId(value, entityType, usedIds, fallbackNumber = null) {
-  if (isEntityId(value, entityType) && !usedIds.has(value)) {
-    usedIds.add(value);
-    return value;
+  const canonical = canonicalEntityId(value, entityType);
+  if (canonical && !usedIds.has(canonical)) {
+    usedIds.add(canonical);
+    return canonical;
   }
   let number =
     Number.isInteger(fallbackNumber) && fallbackNumber > 0 ? fallbackNumber : 1;
@@ -266,6 +281,7 @@ export function validateDataset(data) {
     'references',
     'interactions',
     'interaction_evidence',
+    ...OMICS_ARRAYS,
   ];
   const extraTables = Object.keys(data).filter(
     (key) => !['meta', ...knownTables].includes(key) && Array.isArray(data[key])
@@ -423,6 +439,170 @@ export function validateDataset(data) {
   return { valid: errors.length === 0, errors, warnings };
 }
 
+// Compute dataset quality metrics
+export function computeDatasetQuality(data) {
+  const metrics = {
+    tables: {},
+    overall: { score: 0, issues: [], strengths: [] },
+  };
+
+  const tables = [
+    { name: 'pathogens', rows: data.pathogens || [], required: true },
+    { name: 'effectors', rows: data.effectors || [], required: false },
+    { name: 'host_proteins', rows: data.host_proteins || [], required: false },
+    { name: 'host_targets', rows: data.host_targets || [], required: false },
+    { name: 'references', rows: data.references || [], required: false },
+    { name: 'interactions', rows: data.interactions || [], required: false },
+    { name: 'interaction_evidence', rows: data.interaction_evidence || [], required: false },
+  ];
+
+  // Build ID sets for referential integrity checks
+  const pathogenIds = new Set(
+    (data.pathogens || []).map((row) => asInteger(row?.pathogen_id)).filter((id) => id !== null)
+  );
+  const hostProteinIds = new Set(
+    (data.host_proteins || []).map((row) => asInteger(row?.host_protein_id)).filter((id) => id !== null)
+  );
+  const hostTargetIds = new Set(
+    (data.host_targets || []).map((row) => asInteger(row?.host_target_id)).filter((id) => id !== null)
+  );
+  const referenceIds = new Set((data.references || []).map((row) => row?.entity_id).filter(Boolean));
+  const effectorIds = new Set((data.effectors || []).map((row) => row?.entity_id).filter(Boolean));
+  const interactionIds = new Set((data.interactions || []).map((row) => row?.interaction_id).filter(Boolean));
+
+  tables.forEach(({ name, rows, required }) => {
+    if (rows.length === 0) {
+      metrics.tables[name] = {
+        row_count: 0,
+        completeness: 0,
+        has_entity_ids: false,
+        referential_integrity: null,
+      };
+      if (required) {
+        metrics.overall.issues.push(`${name} table is empty (required)`);
+      }
+      return;
+    }
+
+    // Field completeness: percentage of non-null values across all fields
+    const totalFields = rows.length * Object.keys(rows[0] || {}).length;
+    const filledFields = rows.reduce((sum, row) => {
+      return sum + Object.values(row || {}).filter((v) => v !== null && v !== undefined && v !== '').length;
+    }, 0);
+    const completeness = totalFields > 0 ? (filledFields / totalFields) * 100 : 0;
+
+    // Entity ID coverage
+    const hasEntityIds = rows.some((row) => row?.entity_id);
+    const entityIdCoverage = rows.filter((row) => row?.entity_id).length / rows.length;
+
+    // Referential integrity based on table type
+    let referentialIntegrity = null;
+    let integrityIssues = [];
+
+    if (name === 'effectors') {
+      const resolvedPathogens = rows.filter((row) => {
+        const pid = asInteger(row?.pathogen_id);
+        return pid === null || pathogenIds.has(pid);
+      }).length;
+      const resolvedTargets = rows.filter((row) => {
+        const tid = asInteger(row?.host_target_id);
+        return tid === null || hostTargetIds.has(tid);
+      }).length;
+      referentialIntegrity = ((resolvedPathogens + resolvedTargets) / (rows.length * 2)) * 100;
+      if (resolvedPathogens < rows.length) {
+        integrityIssues.push(`${rows.length - resolvedPathogens} effectors reference unknown pathogens`);
+      }
+      if (resolvedTargets < rows.length) {
+        integrityIssues.push(`${rows.length - resolvedTargets} effectors reference unknown host targets`);
+      }
+    }
+
+    if (name === 'host_targets') {
+      const resolvedProteins = rows.filter((row) => {
+        const pid = asInteger(row?.host_protein_id);
+        return pid === null || hostProteinIds.has(pid);
+      }).length;
+      referentialIntegrity = (resolvedProteins / rows.length) * 100;
+      if (resolvedProteins < rows.length) {
+        integrityIssues.push(`${rows.length - resolvedProteins} host targets reference unknown proteins`);
+      }
+    }
+
+    if (name === 'interactions') {
+      const resolvedEffectors = rows.filter((row) => effectorIds.has(row?.effector_id)).length;
+      const resolvedProteins = rows.filter((row) => hostProteinIds.has(row?.host_protein_id)).length;
+      referentialIntegrity = ((resolvedEffectors + resolvedProteins) / (rows.length * 2)) * 100;
+      if (resolvedEffectors < rows.length) {
+        integrityIssues.push(`${rows.length - resolvedEffectors} interactions reference unknown effectors`);
+      }
+      if (resolvedProteins < rows.length) {
+        integrityIssues.push(`${rows.length - resolvedProteins} interactions reference unknown proteins`);
+      }
+    }
+
+    if (name === 'interaction_evidence') {
+      const resolvedInteractions = rows.filter((row) => interactionIds.has(row?.interaction_id)).length;
+      referentialIntegrity = (resolvedInteractions / rows.length) * 100;
+      if (resolvedInteractions < rows.length) {
+        integrityIssues.push(`${rows.length - resolvedInteractions} evidence records reference unknown interactions`);
+      }
+    }
+
+    metrics.tables[name] = {
+      row_count: rows.length,
+      completeness: Math.round(completeness),
+      entity_id_coverage: Math.round(entityIdCoverage * 100),
+      referential_integrity: referentialIntegrity !== null ? Math.round(referentialIntegrity) : null,
+      integrity_issues: integrityIssues,
+    };
+
+    // Track overall strengths/issues
+    if (completeness > 80) {
+      metrics.overall.strengths.push(`${name} table has high field completeness (${Math.round(completeness)}%)`);
+    } else if (completeness < 50 && rows.length > 0) {
+      metrics.overall.issues.push(`${name} table has low field completeness (${Math.round(completeness)}%)`);
+    }
+
+    if (entityIdCoverage < 0.5) {
+      metrics.overall.issues.push(`${name} table lacks entity IDs (${Math.round(entityIdCoverage * 100)}% covered)`);
+    }
+
+    if (referentialIntegrity !== null && referentialIntegrity < 80) {
+      metrics.overall.issues.push(`${name} referential integrity is low (${Math.round(referentialIntegrity)}%)`);
+    }
+  });
+
+  // Enum coverage for pathogens
+  if (data.pathogens && data.pathogens.length > 0) {
+    const strategies = new Set(data.pathogens.map((p) => p.strategy).filter(Boolean));
+    const strategyCoverage = (strategies.size / STRATEGY_VALUES.length) * 100;
+    metrics.tables.pathogens.strategy_coverage = Math.round(strategyCoverage);
+    if (strategyCoverage > 60) {
+      metrics.overall.strengths.push(`Good strategy diversity (${strategies.size}/${STRATEGY_VALUES.length} represented)`);
+    }
+  }
+
+  // Calculate overall score (0-100)
+  const tableScores = Object.values(metrics.tables)
+    .filter((t) => t.row_count > 0)
+    .map((t) => {
+      let score = t.completeness * 0.4;
+      score += t.entity_id_coverage * 0.3;
+      if (t.referential_integrity !== null) {
+        score += t.referential_integrity * 0.3;
+      } else {
+        score += 100 * 0.3; // No referential checks needed
+      }
+      return score;
+    });
+
+  metrics.overall.score = tableScores.length > 0
+    ? Math.round(tableScores.reduce((a, b) => a + b, 0) / tableScores.length)
+    : 0;
+
+  return metrics;
+}
+
 // ---------------------------------------------------------------------------
 // Normalization
 // ---------------------------------------------------------------------------
@@ -537,7 +717,7 @@ export function normalizeDataset(data) {
         mechanism: cleanString(row.mechanism),
         mechanism_class: cleanString(row.mechanism_class),
         ...label,
-        uniprot_id: nullableString(row.uniprot_id),
+        uniprot_id: normalizeAccession(row.uniprot_id),
         ...normalizeSequenceEnrichment(row),
         ...normalizeEffectorFeatures(row),
         signal_peptide: asObjectOrNull(row.signal_peptide),
@@ -580,12 +760,15 @@ export function normalizeDataset(data) {
         host_protein_id: hostProteinId,
         protein_name: cleanString(row.protein_name),
         gene_name: cleanString(row.gene_name),
-        uniprot_id: cleanString(row.uniprot_id),
+        uniprot_id: normalizeAccession(row.uniprot_id),
         ...normalizeHostProteinFeatures(row),
         localization: cleanString(row.localization),
         function: cleanString(row.function),
         pathway: nullableString(row.pathway),
-        pathways_detailed: asArray(row.pathways_detailed),
+        pathways_detailed: annotationArray([
+          ...asArray(row.pathways),
+          ...asArray(row.pathways_detailed),
+        ]),
         interacting_partners: asArray(row.interacting_partners),
         reference_doi: nullableString(row.reference_doi),
         reference_ids: asReferenceIds(row.reference_ids),
@@ -635,7 +818,7 @@ export function normalizeDataset(data) {
         audit_status: auditStatus,
         resolved_name: nullableString(row.resolved_name),
         gene_symbol: nullableString(row.gene_symbol),
-        uniprot_id: nullableString(row.uniprot_id),
+        uniprot_id: normalizeAccession(row.uniprot_id),
         aliases: asStringArray(row.aliases),
         members: asMemberArray(row.members),
         evidence_sources: asStringArray(row.evidence_sources),
@@ -651,7 +834,7 @@ export function normalizeDataset(data) {
   const references = sourceReferences
     .filter((row) => row && typeof row === 'object' && !Array.isArray(row))
     .map((row, index) => {
-      const doi = cleanString(row.doi);
+      const doi = cleanIdentifier(row.doi)?.toLowerCase() || '';
       const normalized = {
         entity_id: normalizeEntityId(
           row.entity_id,
@@ -668,9 +851,9 @@ export function normalizeDataset(data) {
   const interactions = (Array.isArray(data?.interactions) ? data.interactions : [])
     .filter((row) => row && typeof row === 'object' && !Array.isArray(row))
     .map((row) => ({
-      interaction_id: isEntityId(row.interaction_id, 'interaction') ? row.interaction_id : null,
-      effector_id: isEntityId(row.effector_id, 'effector') ? row.effector_id : null,
-      host_protein_id: isEntityId(row.host_protein_id, 'host_protein') ? row.host_protein_id : null,
+      interaction_id: canonicalEntityId(row.interaction_id, 'interaction'),
+      effector_id: canonicalEntityId(row.effector_id, 'effector'),
+      host_protein_id: canonicalEntityId(row.host_protein_id, 'host_protein'),
       mechanism: nullableString(row.mechanism),
       interaction_type: cleanString(row.interaction_type),
       provenance: cleanString(row.provenance),
@@ -679,32 +862,58 @@ export function normalizeDataset(data) {
   const interaction_evidence = (Array.isArray(data?.interaction_evidence) ? data.interaction_evidence : [])
     .filter((row) => row && typeof row === 'object' && !Array.isArray(row))
     .map((row) => ({
-      evidence_id: isEntityId(row.evidence_id, 'interaction_evidence') ? row.evidence_id : null,
-      interaction_id: isEntityId(row.interaction_id, 'interaction') ? row.interaction_id : null,
+      evidence_id: canonicalEntityId(row.evidence_id, 'interaction_evidence'),
+      interaction_id: canonicalEntityId(row.interaction_id, 'interaction'),
       evidence_class: INTERACTION_EVIDENCE_CLASS_VALUES.includes(row.evidence_class) ? row.evidence_class : 'hypothetical',
-      doi: nullableString(row.doi),
-      pmid: nullableString(row.pmid),
+      doi: cleanIdentifier(row.doi)?.toLowerCase() || null,
+      pmid: cleanIdentifier(row.pmid),
       database_accession: nullableString(row.database_accession),
       provenance: cleanString(row.provenance),
       note: nullableString(row.note),
     }))
     .filter((row) => row.evidence_id && row.interaction_id);
 
+  // Omics tables are computed observations, not curated interaction evidence.
+  // Preserve them as shallow copies so a separate catalog can be attached
+  // without changing the curated tables.
+  const omics = {};
+  OMICS_ARRAYS.forEach((key) => {
+    omics[key] = (Array.isArray(data?.[key]) ? data[key] : [])
+      .filter((row) => row && typeof row === 'object' && !Array.isArray(row))
+      .map((row) => ({ ...row }));
+  });
+  const omicsMeta = data?.omics_meta && typeof data.omics_meta === 'object' ? { ...data.omics_meta } : null;
+
   // Merge caller meta with our own fields; tables[] always reflects final counts
+  const tableCounts = {
+    pathogens: pathogens.length,
+    effectors: effectors.length,
+    host_proteins: host_proteins.length,
+    host_targets: host_targets.length,
+    references: references.length,
+    interactions: interactions.length,
+    interaction_evidence: interaction_evidence.length,
+  };
+  OMICS_ARRAYS.forEach((key) => {
+    if (omics[key].length > 0) tableCounts[key] = omics[key].length;
+  });
   const meta = {
     dataset: 'pathomap',
     schema_version: SCHEMA_VERSION,
     ...(data?.meta && typeof data.meta === 'object' ? data.meta : {}),
-    tables: {
-      pathogens: pathogens.length,
-      effectors: effectors.length,
-      host_proteins: host_proteins.length,
-      host_targets: host_targets.length,
-      references: references.length,
-      interactions: interactions.length,
-      interaction_evidence: interaction_evidence.length,
-    },
+    tables: tableCounts,
   };
 
-  return { meta, pathogens, effectors, host_proteins, host_targets, references, interactions, interaction_evidence };
+  return {
+    meta,
+    pathogens,
+    effectors,
+    host_proteins,
+    host_targets,
+    references,
+    interactions,
+    interaction_evidence,
+    ...omics,
+    ...(omicsMeta ? { omics_meta: omicsMeta } : {}),
+  };
 }
