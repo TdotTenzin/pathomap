@@ -5,6 +5,7 @@ import { buildProteinLookup, reportResolutionResults, resolveHostProtein } from 
 
 export const FDR_THRESHOLD = 0.05;
 
+// Cache log(n!) values so large factorials are not recomputed per term.
 const factorialCache = [0, 0];
 
 function logFactorial(n) {
@@ -19,6 +20,7 @@ function logChoose(n, k) {
   return logFactorial(n) - logFactorial(k) - logFactorial(n - k);
 }
 
+// Hypergeometric survival computed in log-space for numerical stability.
 export function hypergeometricSurvival(N, K, n, k) {
   if (k <= 0) return 1;
   const upper = Math.min(n, K);
@@ -38,6 +40,7 @@ export function hypergeometricSurvival(N, K, n, k) {
   return Math.min(1, Math.exp(logSum));
 }
 
+// Backward pass enforces monotone q-values (Benjamini-Hochberg).
 export function benjaminiHochberg(pValues) {
   const indexed = pValues.map((p, index) => ({ p, index }));
   indexed.sort((a, b) => a.p - b.p);

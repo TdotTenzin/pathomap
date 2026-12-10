@@ -3,6 +3,7 @@
 import { buildNetworkModel, filterNetwork } from '../../analysis/network.js';
 import { eligible, requireRows, round } from '../utils.js';
 
+// Build adjacency as undirected so centrality treats edges as bidirectional.
 function undirectedAdjacency(nodes, edges) {
   const adjacency = new Map(nodes.map((node) => [node.id, new Set()]));
   edges.forEach((edge) => {
@@ -13,6 +14,7 @@ function undirectedAdjacency(nodes, edges) {
   return adjacency;
 }
 
+// Connected components found via breadth-first search.
 function components(adjacency) {
   const visited = new Set();
   const result = [];
@@ -36,6 +38,7 @@ function components(adjacency) {
   return result.sort((a, b) => b.length - a.length);
 }
 
+// Betweenness centrality via Brandes' algorithm; closeness from BFS distances.
 function centrality(adjacency) {
   const ids = [...adjacency.keys()];
   const betweenness = Object.fromEntries(ids.map((id) => [id, 0]));

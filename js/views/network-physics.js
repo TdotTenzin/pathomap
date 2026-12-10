@@ -11,6 +11,7 @@
 
 import { createSpatialIndex } from './network-layout.js';
 
+// Force constants tuned for organic settling; see profile scaling below.
 const DAMPING = 0.85;
 const REPULSION_STRENGTH = 1600;
 const REPULSION_RANGE = 280;

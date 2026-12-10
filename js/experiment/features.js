@@ -19,6 +19,7 @@ export const AA_GRAVY = {
   S: -0.8, T: -0.7, W: -0.9, Y: -1.3, V: 4.2,
 };
 
+// pKa values follow the EMBOSS scale.
 export const PKA_NTERM = 8.6;
 export const PKA_CTERM = 3.6;
 export const PKA_SIDE_CHAINS = {
@@ -95,6 +96,7 @@ function chargeCounts(seq) {
   return { positive, negative };
 }
 
+// Net charge via the Henderson-Hasselbalch equation.
 function netChargeFromCounts({ positive, negative }, ph) {
   let totalPositive = 1 / (1 + 10 ** (ph - PKA_NTERM));
   let totalNegative = 1 / (1 + 10 ** (PKA_CTERM - ph));
@@ -112,6 +114,7 @@ function netChargeFromCounts({ positive, negative }, ph) {
 function isoelectricPointFromCounts(charges) {
   let low = 0;
   let high = 14;
+  // 100 bisection iterations converge well within float precision.
   for (let i = 0; i < 100; i += 1) {
     const mid = (low + high) / 2;
     if (netChargeFromCounts(charges, mid) > 0) low = mid;

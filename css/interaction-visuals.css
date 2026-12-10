@@ -22,6 +22,7 @@
 .ia-board-lanes {
   display: grid;
   grid-auto-flow: column;
+  /* minmax floor prevents lanes collapsing below a readable width on mobile. */
   grid-auto-columns: minmax(196px, 1fr);
   gap: 1px;
   overflow: auto;
@@ -64,6 +65,7 @@
 .ia-lane-header {
   position: sticky;
   top: 0;
+  /* Stays above scrolling lane content but below tooltips/modals. */
   z-index: 1;
   display: flex;
   align-items: center;

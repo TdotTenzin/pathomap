@@ -86,13 +86,6 @@ export function chartShell({ titleId, descriptionId, title, description, width, 
 </svg>`;
 }
 
-export function chartLegendItem(label, options = {}) {
-  const dot = options.dot
-    ? '<span class="module-chart-legend-dot"></span>'
-    : '';
-  return `<span class="module-chart-legend-item">${dot}${escapeXml(label)}</span>`;
-}
-
 export function chartEmptyMarkup(message) {
   return `<p>${escapeXml(message)}</p>`;
 }

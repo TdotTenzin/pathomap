@@ -32,6 +32,7 @@ class BuildError(RuntimeError):
 
 
 def utc_now() -> str:
+    # Microseconds are stripped to avoid spurious hash differences from sub-second timing.
     return (
         dt.datetime.now(dt.timezone.utc)
         .replace(microsecond=0)
@@ -56,6 +57,7 @@ def begin_sqlite_write(
         return connection, lambda con: con.close()
 
     path.parent.mkdir(parents=True, exist_ok=True)
+    # The PID in the temp filename prevents collisions between concurrent builds.
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     if temporary.exists():
         temporary.unlink()
@@ -97,6 +99,7 @@ def validate_references(
     errors: list[str] = []
     seen_ids: set[str] = set()
     seen_dois: set[str] = set()
+    seen_pmids: set[str] = set()
     for index, ref in enumerate(references):
         label = f"reference row {index} ({ref.get('entity_id', '?')})"
         eid = ref.get("entity_id")
@@ -107,16 +110,28 @@ def validate_references(
         else:
             seen_ids.add(eid)
         doi = ref.get("doi")
-        if not isinstance(doi, str) or not doi.startswith("10."):
-            errors.append(f"{label}: doi must start with 10.")
+        pmid = ref.get("pmid")
+        if not doi and not pmid:
+            errors.append(f"{label}: needs a doi or pmid")
             continue
-        key = reference_key(doi)
-        if key in seen_dois:
-            errors.append(f"{label}: duplicate DOI {doi!r}")
-        else:
-            seen_dois.add(key)
-        if ref.get("url") != f"https://doi.org/{doi}":
-            errors.append(f"{label}: url must be https://doi.org/<doi>")
+        if doi is not None:
+            if not isinstance(doi, str) or not doi.startswith("10."):
+                errors.append(f"{label}: doi must start with 10.")
+                continue
+            key = reference_key(doi)
+            if key in seen_dois:
+                errors.append(f"{label}: duplicate DOI {doi!r}")
+            else:
+                seen_dois.add(key)
+            if ref.get("url") != f"https://doi.org/{doi}":
+                errors.append(f"{label}: url must be https://doi.org/<doi>")
+        if pmid is not None:
+            if not isinstance(pmid, str) or not pmid.isdigit():
+                errors.append(f"{label}: pmid must be numeric")
+            elif pmid in seen_pmids:
+                errors.append(f"{label}: duplicate PMID {pmid}")
+            else:
+                seen_pmids.add(pmid)
 
     for index, row in enumerate(rows):
         label = f"row {index} ({row.get('name', '?')})"
@@ -138,7 +153,8 @@ def validate_references(
         expected = [
             ref["entity_id"]
             for ref in references
-            if isinstance(doi, str) and reference_key(ref["doi"]) == reference_key(doi)
+            if isinstance(doi, str) and isinstance(ref.get("doi"), str)
+            and reference_key(ref["doi"]) == reference_key(doi)
         ]
         if expected and ref_ids != expected:
             errors.append(f"{label}: reference_ids do not match reference_doi")

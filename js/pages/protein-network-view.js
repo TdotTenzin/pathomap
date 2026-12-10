@@ -116,11 +116,13 @@ export function buildProteinNetworkVisualMarkup(result) {
   const islands = components.map(({ component, nodes }) => {
     const hubs = buildHubData(rowsByComponent.get(component) || [], 3).items;
     const maxDegree = Math.max(1, ...hubs.map((hub) => hub.degree));
+    // Square-root scaling keeps larger components visually proportional.
     const scale = Math.sqrt(nodes / maxNodes);
     const diameter = decimal(10.5 + scale * 8.5, 2);
 
     const rings = hubs.map((hub, index) => {
       const token = typeToken(hub.type);
+      // Base 36% plus degree share up to 90% gives higher-degree hubs larger rings.
       const ringSize = decimal(36 + (hub.degree / maxDegree) * 54);
       const angle = decimal((index * 137) % 360, 0);
       const title = `Hub ${index + 1}: ${hub.node} · ${hub.type || 'unspecified'} · degree ${hub.degree}`;

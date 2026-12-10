@@ -58,17 +58,16 @@ from identifiers import (
     write_effector_registry,
     write_registry,
 )
-from api_clients import (
-    ApiError,
+from http_client import ApiError
+from sources.interpro import fetch_interpro_domains, fetch_pfam_domains
+from sources.string import fetch_string_interactions
+from sources.uniprot import (
     extract_domains,
     extract_go_terms,
     extract_pathways,
     extract_sequence,
     extract_signal_peptide,
     extract_transmembrane_regions,
-    fetch_interpro_domains,
-    fetch_pfam_domains,
-    fetch_string_interactions,
     fetch_uniprot_entry,
     search_uniprot,
 )
@@ -86,6 +85,7 @@ EFFECTOR_ID_REGISTRY_PATH = ROOT / "data" / "sources" / "effector_ids.json"
 REFERENCE_ID_REGISTRY_PATH = ROOT / "data" / "sources" / "reference_ids.json"
 HOST_TARGET_ID_REGISTRY_PATH = ROOT / "data" / "sources" / "host_target_ids.json"
 DERIVED_FEATURES_PATH = ROOT / "data" / "derived" / "effector_features.json"
+UNIPROT_RESOLUTION_PATH = ROOT / "data" / "derived" / "effector_uniprot_resolution.json"
 CACHE_ROOT = ROOT / "data" / "sources"
 DB_PATH = ROOT / "data" / "pathomap.db"
 SQL_PATH = ROOT / "data" / "schema.sql"
@@ -140,6 +140,7 @@ AUDIT_STATUSES = {
     "non_protein",
     "unresolved",
 }
+# Both vocabularies are enforced by CHECK constraints in the generated SQL schema.
 RESOLUTION_BY_AUDIT_STATUS = {
     "verified_protein": "resolved_protein",
     "verified_protein_family": "protein_family",
@@ -182,6 +183,8 @@ def assign_entity_identifiers(
     protein only on an exact, case-insensitive match of the target to a host
     protein's name, gene symbol or UniProt accession.
     """
+    # Index protein_name, gene_name, and uniprot_id in one lookup.
+    # setdefault lets the first protein win on collisions.
     host_target_lookup: dict[str, int] = {}
     protein_by_uniprot: dict[str, dict] = {}
     for protein in host_proteins:
@@ -209,6 +212,7 @@ def assign_entity_identifiers(
         if existing is None:
             target_info[key] = {"name": name, "host_target_class": host_target_class}
         elif existing["host_target_class"] != host_target_class:
+            # Reject differing classes to avoid silently merging inconsistent curation.
             raise BuildError(
                 f"host target {name!r} has conflicting classes "
                 f"{existing['host_target_class']!r} and {host_target_class!r}"
@@ -563,6 +567,7 @@ AA_MW = {
 }
 
 # Kyte-Doolittle hydropathy values (GRAVY inputs)
+# Scores range roughly from -4.5 to 4.5.
 AA_GRAVY = {
     'A': 1.8, 'R': -4.5, 'N': -3.5, 'D': -3.5, 'C': 2.5,
     'E': -3.5, 'Q': -3.5, 'G': -0.4, 'H': -3.2, 'I': 4.5,
@@ -609,11 +614,13 @@ def calculate_molecular_weight(sequence: str) -> float | None:
 def _net_charge(sequence: str, ph: float) -> float:
     """Net charge of a peptide at a given pH (Henderson-Hasselbalch)."""
     positive = 1.0 / (1.0 + 10 ** (ph - PKA_NTERM))  # N-terminus
+    # K, R, and H side chains contribute positive charge.
     positive += sum(
         sequence.count(aa) / (1.0 + 10 ** (ph - PKA_SIDE_CHAINS[aa]))
         for aa in ('K', 'R', 'H')
     )
     negative = 1.0 / (1.0 + 10 ** (PKA_CTERM - ph))  # C-terminus
+    # D, E, C, and Y side chains contribute negative charge.
     negative += sum(
         sequence.count(aa) / (1.0 + 10 ** (PKA_SIDE_CHAINS[aa] - ph))
         for aa in ('D', 'E', 'C', 'Y')
@@ -749,6 +756,7 @@ def _organism_matches(organism: str, pathogen_name: str) -> bool:
     pathogen_tokens = pathogen_name.lower().split()
     if pathogen_tokens[0] not in organism_tokens:
         return False
+    # A single-token pathogen name short-circuits to a genus-only match.
     if len(pathogen_tokens) == 1:
         return True
     return any(token in organism_tokens for token in pathogen_tokens[1:])
@@ -756,21 +764,38 @@ def _organism_matches(organism: str, pathogen_name: str) -> bool:
 
 def resolve_effector_uniprot_id(
     effector: dict, mapping: dict[str, str], args: argparse.Namespace
-) -> tuple[str | None, dict | None]:
+) -> tuple[str | None, dict | None, dict]:
     """Resolve an effector to a UniProt accession + entry.
 
     Prefers the curated mapping file (keys are ``"Effector"`` or
     ``"Effector|Pathogen name"`` for effector names shared across pathogens),
     then falls back to a UniProt search by effector name + pathogen name
     (keeping only organism-matching hits).
+
+    The third return value records *how* the accession was found so the
+    resolution stays reviewable instead of silently mixing curated and
+    search-derived identifiers.
     """
     name = effector.get("effector_name", "")
     pathogen_name = effector.get("pathogen_name", "")
-    uniprot_id = mapping.get(f"{name}|{pathogen_name}") or mapping.get(name)
+    mapping_key = (
+        f"{name}|{pathogen_name}"
+        if f"{name}|{pathogen_name}" in mapping
+        else (name if name in mapping else None)
+    )
+    uniprot_id = mapping.get(mapping_key) if mapping_key else None
 
     if uniprot_id:
         try:
-            return uniprot_id, fetch_uniprot_entry(uniprot_id, CACHE_ROOT, args)
+            return (
+                uniprot_id,
+                fetch_uniprot_entry(uniprot_id, CACHE_ROOT, args),
+                {
+                    "method": "curated_mapping",
+                    "lookup": mapping_key,
+                    "uniprot_id": uniprot_id,
+                },
+            )
         except ApiError as exc:
             print(f"warning: mapped UniProt ID {uniprot_id} for {name} failed: {exc}", file=sys.stderr)
 
@@ -778,7 +803,7 @@ def resolve_effector_uniprot_id(
         candidates = search_uniprot(name, pathogen_name, CACHE_ROOT, args)
     except ApiError as exc:
         print(f"warning: UniProt search failed for {name!r}: {exc}", file=sys.stderr)
-        return None, None
+        return None, None, {"method": "search_failed", "lookup": name, "uniprot_id": None}
 
     for candidate in candidates:
         try:
@@ -787,21 +812,31 @@ def resolve_effector_uniprot_id(
             continue
         organism = (entry.get("organism") or {}).get("scientificName", "")
         if not organism or _organism_matches(organism, pathogen_name):
-            return candidate, entry
+            return (
+                candidate,
+                entry,
+                {
+                    "method": "search_fallback",
+                    "lookup": f"{name} ({pathogen_name})",
+                    "uniprot_id": candidate,
+                    "organism": organism or None,
+                },
+            )
 
     print(
         f"warning: no organism-matching UniProt entry for effector {name!r} "
         f"({pathogen_name})",
         file=sys.stderr,
     )
-    return None, None
+    return None, None, {"method": "unresolved", "lookup": name, "uniprot_id": None}
 
 
 def enrich_effector(
     effector: dict, mapping: dict[str, str], args: argparse.Namespace
 ) -> dict:
     """Enrich an effector with UniProt data (mapping file, then search fallback)."""
-    uniprot_id, entry = resolve_effector_uniprot_id(effector, mapping, args)
+    uniprot_id, entry, resolution = resolve_effector_uniprot_id(effector, mapping, args)
+    effector["_uniprot_resolution"] = resolution
     if not uniprot_id or entry is None:
         return effector
     effector["uniprot_id"] = uniprot_id
@@ -809,6 +844,43 @@ def enrich_effector(
     effector["signal_peptide"] = extract_signal_peptide(entry)
     effector["transmembrane_regions"] = extract_transmembrane_regions(entry)
     return effector
+
+
+def build_uniprot_resolution(effectors: list[dict], built_at: str) -> dict:
+    """Return the per-effector accession-resolution provenance artifact."""
+    rows = []
+    for effector in effectors:
+        resolution = effector.get("_uniprot_resolution") or {
+            "method": "not_run",
+            "lookup": None,
+            "uniprot_id": None,
+        }
+        rows.append(
+            {
+                "entity_id": effector.get("entity_id"),
+                "effector_name": effector.get("effector_name"),
+                "pathogen_name": effector.get("pathogen_name"),
+                "uniprot_id": effector.get("uniprot_id"),
+                "method": resolution.get("method"),
+                "lookup": resolution.get("lookup"),
+                "organism": resolution.get("organism"),
+            }
+        )
+    rows.sort(key=lambda row: str(row.get("entity_id") or ""))
+    methods: dict[str, int] = {}
+    for row in rows:
+        methods[row["method"]] = methods.get(row["method"], 0) + 1
+    return {
+        "generated_at": built_at,
+        "description": (
+            "How each effector's UniProt accession was resolved. "
+            "curated_mapping = data/sources/effector_uniprot_mapping.json; "
+            "search_fallback = UniProt name+organism search; "
+            "unresolved = no organism-matching entry."
+        ),
+        "by_method": dict(sorted(methods.items())),
+        "rows": rows,
+    }
 
 
 def enrich_records(effectors: list[dict], host_proteins: list[dict], args: argparse.Namespace) -> tuple[list[dict], list[dict]]:
@@ -1182,6 +1254,7 @@ HOST_PROTEIN_SQL_COLUMNS = [
 ]
 
 # SQLite column types for enrichment fields (array/object fields store JSON text)
+# _sqlite_value serializes list/dict fields to JSON text; scalar fields keep native types.
 ENRICHMENT_SQL_TYPES = {
     "uniprot_id": "TEXT",
     "sequence": "TEXT",
@@ -1540,6 +1613,7 @@ def _run_build(args: argparse.Namespace) -> int:
 
     # Filter for sample
     sample_effectors, sample_host_proteins = filter_sample(effectors, host_proteins)
+    # sample_targets uses only host_target_ids referenced by sample effectors.
     sample_target_ids = {
         row["host_target_id"] for row in sample_effectors
     }
@@ -1582,6 +1656,12 @@ def _run_build(args: argparse.Namespace) -> int:
     # recomputed without touching curated annotations.
     write_json(DERIVED_FEATURES_PATH, derived_payload)
     print(f"wrote {DERIVED_FEATURES_PATH.relative_to(ROOT)}")
+
+    # Persist how each accession was resolved so search-derived IDs are never
+    # mistaken for curated mappings.
+    resolution_payload = build_uniprot_resolution(effectors, built_at)
+    write_json(UNIPROT_RESOLUTION_PATH, resolution_payload)
+    print(f"wrote {UNIPROT_RESOLUTION_PATH.relative_to(ROOT)}")
 
     # Persist registries so future builds never renumber identities
     write_effector_registry(EFFECTOR_ID_REGISTRY_PATH, effector_registry)

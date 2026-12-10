@@ -8,6 +8,37 @@ Architecture Refactor" draft)
 This revision keeps the draft's goal — replace manual curation with source-driven ingestion without
 rebuilding the app — and fixes the parts that conflict with the repository as it actually exists.
 
+## Implementation status (2026-12-05)
+
+- **D1 confirmed by owner:** JSON is the canonical application dataset; SQLite remains generated.
+- **M0 audit:** complete (sections 1–2).
+- **M1 adapters:** `scripts/ingestion/` (cache policy, normalizer, source registry) and
+  `scripts/sources/` (uniprot, interpro, string) are in place. `scripts/api_clients.py` is now a
+  compatibility facade; `build_effectors_host_proteins.py` imports the adapters directly.
+- **M2 coverage:** `scripts/report_mapping_coverage.py` is now a build stage
+  (`coverage`) tracked by the manifest. It writes `data/derived/mapping_coverage.json`.
+  Current coverage: effectors 90.2% (222/246), host proteins 100% (33/33), host targets
+  18.6% (24/129).
+- **Resolution provenance:** the effector stage writes
+  `data/derived/effector_uniprot_resolution.json`, recording `curated_mapping` (41),
+  `search_fallback` (181) and `unresolved` (24) per accession. The coverage report surfaces
+  the same `by_resolution_method` breakdown.
+- **M3 schema:** `external_identifiers`, `external_records` and `annotations` tables, plus
+  imported-evidence provenance columns; `references` now accepts DOI *or* PMID.
+- **M4 IntAct slice:** `scripts/sources/intact.py` parses PSI-MITAB, attaches mapped records as
+  experimental evidence and stages everything else with an explicit mapping status.
+- **M5 PHI-base/HPIDB:** `scripts/sources/phibase.py` imports phenotypes as effector annotations;
+  `scripts/sources/hpidb.py` reuses the IntAct parser behind an availability gate.
+- **Build stage:** `scripts/build_external.py` (stage `external`) derives identifiers, runs the
+  configured adapters, rebuilds the external tables and writes `data/derived/external_ingestion.json`.
+- **M6 HPIDB memo:** documented go/no-go in Phase D; adapter stays gated behind a user-supplied
+  download and is `skipped` otherwise.
+- **M7 transparency + quality:** `pages/transparency.html` renders source attribution from
+  `meta.external_sources`/`meta.tables` (`js/pages/transparency.js`), and
+  `computeDatasetQuality` reports `evidence_by_source`, imported-evidence counts and
+  `external_identifiers` by source.
+- **Remaining:** populate real IntAct/PHI-base downloads, then review-gate promoted interactions.
+
 ---
 
 ## 1. Audit summary
@@ -16,9 +47,9 @@ rebuilding the app — and fixes the parts that conflict with the repository as 
 
 | Area | Reality in the repo |
 |---|---|
-| Pipeline | `scripts/build_all.py` runs five in-process stages (`pathogens`, `effectors`, `interactions`, `analysis`, `geo`) in dependency order, backs up artifacts before a build, restores on failure, writes hashed states to `data/build-manifest.json`, and supports `--check` (no writes) and `--no-network` (cache only). |
+| Pipeline | `scripts/build_all.py` runs seven in-process stages (`pathogens`, `effectors`, `interactions`, `external`, `analysis`, `geo`, `coverage`) in dependency order, backs up artifacts before a build, restores on failure, writes hashed states to `data/build-manifest.json`, and supports `--check` (no writes) and `--no-network` (cache only). |
 | Source of truth | `data/sources/*.json` curated seeds plus persistent ID registries. Each stage writes JSON and SQLite from the same in-memory rows. |
-| JSON | `data/pathomap-dataset.json` is the frontend contract: `{ meta, pathogens, references, effectors, host_proteins, host_targets, interactions, interaction_evidence }`, `meta.schema_version = "3.0"`, per-table row counts, identifier scheme, source URLs. `data/sample-dataset.json` is a deterministic subset. |
+| JSON | `data/pathomap-dataset.json` is the frontend contract: `{ meta, pathogens, references, effectors, host_proteins, host_targets, interactions, interaction_evidence, external_identifiers, annotations }`, `meta.schema_version = "3.0"`, per-table row counts, identifier scheme, source URLs. `data/sample-dataset.json` is a deterministic subset. |
 | SQLite | `data/pathomap.db` + `data/schema.sql` are **siblings** of the JSON, regenerated per stage with an atomic temp-file swap (`begin_sqlite_write`, `scripts/build_common.py`). SQLite is not upstream of JSON today. |
 | Already integrated sources | NCBI Taxonomy + Datasets (pathogens), UniProt, InterPro, Pfam, STRING (proteins), NCBI GEO via E-utilities + FTP (separate `data/derived/geo/` layer). |
 | Identifiers | `PM-<TYPE>-<NNNN>` via `scripts/identifiers.py`, with persistent JSON registries for effectors, host targets, references, interactions, evidence. |
@@ -30,15 +61,19 @@ targets, 39 interactions, 69 evidence rows.
 
 ### 1.2 Gaps that make the original draft unrealistic
 
-1. **Mapping coverage is the binding constraint, not transport.** Only **39 of 246 effectors** carry
-   a UniProt accession (`data/sources/effector_uniprot_mapping.json`), and only **33 of 129 host
-   targets** resolve to a `host_proteins` row. Bulk HPIDB/IntAct imports are keyed on UniProt
-   accessions, so most incoming records will not map to a curated entity. The plan needs an explicit
-   staging/quarantine path, not just "map identifiers".
-2. **`references.doi` is `NOT NULL UNIQUE`** and the URL must be `https://doi.org/<doi>`
+1. **Mapping coverage is the binding constraint, not transport.** The built dataset looks well
+   covered (222/246 effectors carry a `uniprot_id`), but only **41 of those come from the curated
+   mapping file** (`data/sources/effector_uniprot_mapping.json`); the other 181 come from a
+   name+organism search fallback (now recorded per accession in
+   `data/derived/effector_uniprot_resolution.json`). On the host side,
+   only **24 of 129 host targets** resolve to one of the 33 `host_proteins` rows (26 ambiguous, 14
+   protein families, 13 complexes, 52 non-protein). Bulk HPIDB/IntAct imports are keyed on UniProt
+   accessions, so most incoming host–pathogen pairs will not attach to a curated entity. The plan
+   needs an explicit staging/quarantine path, not just "map identifiers".
+2. **`references.doi` was `NOT NULL UNIQUE`** and the URL had to be `https://doi.org/<doi>`
    (`scripts/build_common.py`). HPIDB/PHI-base/IntAct rows frequently cite PMIDs without a DOI.
-   Import will fail validation unless we either resolve DOIs (Crossref/Europe PMC) or relax the schema
-   to "DOI or PMID".
+   *Resolved in M3:* `references` now accepts DOI **or** PMID (`doi` and `pmid` are each nullable and
+   unique, with a `CHECK` that at least one is present).
 3. **HPIDB availability is doubtful.** Its original portal was unreachable during independent
    curation checks in 2026; only a legacy download at `cales.arizona.edu/hpidb` remains. It must not
    be a hard build dependency or the first integration.
@@ -78,10 +113,16 @@ data/sources/*_seed.json  +  data/sources/<source>/ cache
      JS analysis engines   SQL / auditing / external queries
 ```
 
-**Decision D1 — source of truth stays JSON.** SQLite remains a rebuildable projection. Rationale: the
+**Decision D1 — source of truth stays JSON (confirmed 2026-12-05).** SQLite remains a rebuildable
+projection. Rationale: the
 app is static and loads JSON directly; `docs/ARCHITECTURE.md` states the web app never rewrites curated
 data; making SQLite upstream would require an export stage, a second validation surface, and a
 frontend contract migration for zero user-visible gain. Revisit only if a real query API appears.
+
+There is no `scripts/export_dataset.py` in the repo, and this plan does not add one. JSON is written
+directly by each `build_*.py` stage (`build_pathogens.py`, `build_effectors_host_proteins.py`,
+`build_interactions.py`). An export script only becomes necessary under the rejected alternative in
+D1, where SQLite is upstream and JSON must be derived from it.
 
 **Decision D2 — no source writes directly to JSON or SQLite.** Adapters return normalized records plus
 provenance to the owning build stage; the stage keeps its atomic write, manifest hashing, and
@@ -220,10 +261,14 @@ Ordering criteria: liveness, license clarity, mapping feasibility against the cu
    response validation; add pagination and `retrieved_at`; add explicit per-accession failure reporting.
 2. **InterPro** (already integrated): same extraction; store InterPro accession + coordinates instead
    of only a display string.
-3. **Coverage work, the real win:** raise effector UniProt coverage from 39/246 and host-target
-   resolution from 33/129 using UniProt/NCBI Gene searches with the existing audit file
-   (`data/sources/host_target_audit.json`) as the review surface. Every new mapping is reviewable and
-   reversible. Without this, Phase B is mostly staging data.
+3. **Coverage work, the real win:** record *how* each of the 222 resolved effector accessions was
+   found (curated mapping vs search fallback, with the search term and organism), and raise host-target
+   resolution from 24/129 using the existing audit file (`data/sources/host_target_audit.json`) as the
+   review surface. Every new mapping is reviewable and reversible. Without this, Phase B is mostly
+   staging data.
+4. **Coverage report:** `scripts/report_mapping_coverage.py` writes
+   `data/derived/mapping_coverage.json` with effector/host-target/evidence coverage and the current gap
+   lists. It is derived data and never mutates the curated envelope.
 
 **Gate A:** `build_all.py --check` passes; mapping coverage reported; no curated row changed except
 intended ones; snapshot tests updated deliberately.
@@ -266,6 +311,13 @@ Check the legacy download and version stamp before writing an adapter. If unreac
 - If it is alive, it is mostly redundant with IntAct (HPIDB integrates IntAct); ingest it only for
   records IntAct does not carry, and label `source_database = 'hpidb'` so duplicate evidence stays
   distinguishable.
+
+**M6 go/no-go memo (2026-12-05).** HPIDB's original portal (`hpidb2.centenary.org.au`) was
+unreachable during independent curation checks in 2026; only a legacy download under
+`cales.arizona.edu/hpidb` remains, and its terms are not clearly stated on the legacy page.
+Decision: **no-go as a required source.** `scripts/sources/hpidb.py` exists but is gated — it runs
+only when a non-empty user-supplied MITAB file is present under `data/sources/hpidb/`, and a missing
+file is reported as `skipped`, never an error. Revisit if the portal returns with an explicit license.
 
 ### Phase E — GEO (already separate; do not fold in)
 
@@ -346,7 +398,7 @@ curated seeds keep working if an adapter is disabled (`--source` filter + `--no-
 
 | Risk | Mitigation |
 |---|---|
-| Mapping starvation (16% effector / 26% host-target coverage) | Phase A before any bulk import; report coverage; staging table keeps unmapped rows visible |
+| Mapping starvation (90% effector / 19% host-target coverage) | Phase A before any bulk import; persist resolution provenance; report coverage; staging table keeps unmapped rows visible |
 | Source goes dark (HPIDB) | Availability gate before adapter work; cache + `--no-network`; adapter failure is a warning with `status: failed`, never a fabricated row |
 | Schema churn breaking the frontend | Flat-row projection mandatory; snapshot tests must be updated deliberately, never regenerated blindly |
 | Duplicate/conflicting evidence | Per-source evidence rows, no dedupe across sources; content hash for unstable record IDs |

@@ -22,6 +22,7 @@
   <meta name="description" content="What the current PathoMap release covers, and how to interpret its interaction evidence and generated analyses.">
   <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
   <script>
+    // Applies the saved theme before CSS loads to prevent a flash of unstyled content (FOUC).
     (function () {
       try {
         if (localStorage.getItem('pathomap-theme') === 'dark') {
@@ -69,15 +70,20 @@
           <li><strong>Coverage is limited:</strong> interaction counts are small (demonstration-scale); absence of a record does not mean an interaction is absent in biology.</li>
           <li><strong>Evidence is labeled, not inferred silently:</strong> interaction <span title="Categorization of the strength and type of supporting evidence (e.g., experimental, computational)">evidence</span> is categorized (e.g. experimental, predicted, annotation-derived, hypothetical). Labels reflect curation/provenance&mdash;not clinical or functional certainty.</li>
           <li><strong>Generated analyses are reproducible outputs:</strong> generated artifacts (e.g. interaction network outputs) depend on validated inputs and explicit methods; they are not curated ground truth.</li>
+          <li><strong>External sources are attributed, not blended:</strong> imported evidence keeps its source database and record identifier. Source licenses: UniProt (CC BY 4.0), InterPro/Pfam (CC BY 4.0 / CC0 1.0), STRING (CC BY 4.0), NCBI GEO (NCBI data usage policy), IntAct (CC BY 4.0), PHI-base (CC BY 4.0). HPIDB is not used unless its availability and license are verified.</li>
+          <li><strong>Unmapped imports are retained, not guessed:</strong> external records that cannot be resolved to a curated effector and host protein stay in the staging table with an explicit mapping status; they are never promoted to interactions.</li>
           <li><strong>Demo/sample data:</strong> built-in sample and uploaded datasets are for exploration; validate against the curated pipeline outputs for serious use.</li>
         </ul>
       </div>
     </section>
+    <div id="source-attribution-mount"></div>
   </main>
 
   <script type="module">
     import { initTheme } from '../js/ui/theme.js';
+    import { initSourceAttribution } from '../js/pages/transparency.js';
     initTheme();
+    initSourceAttribution();
   </script>
 </body>
 </html>

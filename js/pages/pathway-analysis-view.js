@@ -118,6 +118,7 @@ function plural(count, singular) {
 }
 
 function coverageRingMarkup(coverage) {
+  // r=42 centers the ring in the 120px viewBox; circumference converts shares to dash lengths.
   const radius = 42;
   const circumference = round(2 * Math.PI * radius, 3);
   const denominator = Math.max(1, coverage.total || 0, coverage.annotated + coverage.unmapped);
@@ -166,6 +167,7 @@ function membershipTilesMarkup(table, maxTiles = 100) {
 
   const tiles = visible.map((row) => {
     const count = numeric(row.protein_count);
+    // 0.12 floor keeps low-count pathways visible in the tile weight.
     const weight = round(Math.max(0.12, Math.min(1, count / maxCount)), 3);
     const proteins = splitList(row.proteins);
     const accessions = splitList(row.accessions).filter((item) => item !== '—');

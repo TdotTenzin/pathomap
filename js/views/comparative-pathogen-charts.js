@@ -19,6 +19,7 @@ import {
 } from '../pages/comparative-pathogen-view.js';
 
 function repertoireMarkup(model, colors) {
+  // Plot margins leave room for left labels and bottom axis.
   const plot = { x: 168, y: 74, width: 356, height: 290 };
   const max = Math.max(1, ...model.items.map((item) => item.effectors));
   const slot = plot.height / Math.max(1, model.items.length);
@@ -44,6 +45,7 @@ function repertoireMarkup(model, colors) {
 }
 
 function cellOpacity(value) {
+  // 0.12 base + 0.85 dynamic range ensures a visible minimum opacity.
   return round(0.12 + Math.min(1, Math.max(0, value)) * 0.85, 3);
 }
 

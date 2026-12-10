@@ -21,6 +21,7 @@ EUTILS_BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 GEO_FTP = "https://ftp.ncbi.nlm.nih.gov/geo"
 UNIPROT_BASE = "https://rest.uniprot.org/uniprotkb"
 USER_AGENT = "PathoMap/3.0 (GEO omics integration; contact: local development)"
+# Keywords used to filter GEO studies for host-pathogen relevance.
 INFECTION_TERMS = (
     "infect",
     "pathogen",
@@ -35,6 +36,7 @@ INFECTION_TERMS = (
 
 
 def _args_contact() -> dict[str, str]:
+    # Environment-provided email and API key increase NCBI E-Utilities rate limits.
     params = {"tool": "pathomap"}
     email = os.environ.get("NCBI_EMAIL")
     if email:
@@ -205,6 +207,7 @@ def discover_geo(
     return [candidates[key] for key in sorted(candidates)]
 
 
+# GEO FTP organizes files under three-letter prefix directories (GSEnnn, GPLnnn).
 def _geo_series_dir(gse: str) -> str:
     return f"{gse[:-3] or 'GSE'}nnn"
 
@@ -219,6 +222,7 @@ def fetch_series_matrix_text(gse: str, cache_root: Path, args: argparse.Namespac
     url = f"{GEO_FTP}/series/{directory}/{gse}/matrix/{gse}_series_matrix.txt.gz"
     cache_path = cache_root / "series" / gse / "matrix.txt.gz"
     payload = http_bytes(url, args, cache_path, user_agent=USER_AGENT)
+    # Magic bytes detect both compressed and uncompressed responses.
     if payload[:2] == b"\x1f\x8b":
         payload = gzip.decompress(payload)
     return payload.decode("utf-8", errors="replace")
@@ -230,6 +234,7 @@ def fetch_platform_annotation_text(gpl: str, cache_root: Path, args: argparse.Na
     url = f"{GEO_FTP}/platforms/{directory}/{gpl}/annot/{gpl}.annot.gz"
     cache_path = cache_root / "platforms" / gpl / "annot.txt.gz"
     payload = http_bytes(url, args, cache_path, user_agent=USER_AGENT)
+    # Magic bytes detect both compressed and uncompressed responses.
     if payload[:2] == b"\x1f\x8b":
         payload = gzip.decompress(payload)
     return payload.decode("utf-8", errors="replace")

@@ -81,10 +81,12 @@
 nav {
   position: sticky;
   top: 0;
+  /* Keeps the nav above all page content while sticky. */
   z-index: 100;
   background: rgba(255,255,255,0.94);
   border-bottom: 1px solid var(--color-border);
   backdrop-filter: blur(12px);
+  /* -webkit- prefix is required for backdrop-filter blur in Safari. */
   -webkit-backdrop-filter: blur(12px);
 }
 

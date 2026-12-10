@@ -7,6 +7,7 @@ export const enrichmentDataset = {
   effectors: [
     { entity_id: 'PM-EFF-0001', effector_id: 1, effector_name: 'Test Effector', pathogen_id: 1 },
   ],
+  // Overlapping pathway membership is designed so the Focus pathway is significant.
   host_proteins: [
     { entity_id: 'H1', protein_name: 'Protein <A>', uniprot_id: 'P1', pathways: ['Focus', 'Broad', 'Other'] },
     { entity_id: 'H2', protein_name: 'Protein B', uniprot_id: 'P2', pathways: ['Focus', 'Broad'] },

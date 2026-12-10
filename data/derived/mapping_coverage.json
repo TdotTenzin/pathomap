@@ -1,0 +1,131 @@
+{
+  "generated_at": "2026-12-05T22:24:09Z",
+  "dataset_schema_version": "3.0",
+  "tables": {
+    "effectors": {
+      "total": 246,
+      "with_uniprot": 222,
+      "missing_uniprot": 24,
+      "coverage": 0.9024,
+      "by_resolution_method": {
+        "curated_mapping": 41,
+        "search_fallback": 181,
+        "unresolved": 24
+      }
+    },
+    "host_proteins": {
+      "total": 33,
+      "with_uniprot": 33,
+      "coverage": 1.0
+    },
+    "host_targets": {
+      "total": 129,
+      "resolved_to_protein": 24,
+      "coverage": 0.186,
+      "by_resolution_status": {
+        "ambiguous": 26,
+        "non_protein": 52,
+        "protein_complex": 13,
+        "protein_family": 14,
+        "resolved_protein": 24
+      }
+    },
+    "interactions": {
+      "total": 39,
+      "evidence_total": 69,
+      "evidence_by_class": {
+        "annotation-derived": 39,
+        "experimental": 30
+      }
+    }
+  },
+  "gaps": {
+    "effectors_without_uniprot": [
+      "CatB",
+      "VceA",
+      "VceC",
+      "Bat3",
+      "CPn0585",
+      "CPn0809",
+      "Cdt",
+      "CTA",
+      "SpaB",
+      "TRP120",
+      "Ank200",
+      "Cyl",
+      "FevR",
+      "Loa22",
+      "MAV_2941",
+      "ML2499",
+      "LAM",
+      "PLA",
+      "HlyA",
+      "Pat1",
+      "TW1",
+      "TW2",
+      "TW3",
+      "VvpE"
+    ],
+    "host_targets_without_protein": [
+      "Abiotic surfaces",
+      "Actin / RhoA",
+      "Antibiotics",
+      "ANTXR1/2",
+      "Arp2/3",
+      "Biofilm",
+      "CaM/adenylate cyclase",
+      "cAMP/cGMP",
+      "CD14/TLR2",
+      "Cdc42 / Rac1",
+      "CEACAM family",
+      "CEACAM/fibronectin",
+      "Cholesterol",
+      "Ciliated cells",
+      "Claudins",
+      "Collagen",
+      "Complement",
+      "CR3 / integrins",
+      "Drug resistance",
+      "ECM proteins",
+      "Endosomal Rab5/Rab22",
+      "Epithelial cells",
+      "ER membranes",
+      "ER stress response",
+      "Exocyst complex"
+    ]
+  },
+  "sources": {
+    "uniprot": {
+      "status": "integrated",
+      "license": "CC BY 4.0"
+    },
+    "interpro": {
+      "status": "integrated",
+      "license": "CC BY 4.0"
+    },
+    "pfam": {
+      "status": "integrated",
+      "license": "CC0 1.0"
+    },
+    "string": {
+      "status": "integrated",
+      "license": "CC BY 4.0"
+    },
+    "geo": {
+      "status": "integrated",
+      "license": "NCBI data usage policy"
+    },
+    "intact": {
+      "status": "planned",
+      "license": "CC BY 4.0"
+    },
+    "phibase": {
+      "status": "planned",
+      "license": "CC BY 4.0"
+    },
+    "hpidb": {
+      "status": "gated",
+      "license": "unverified"
+    }
+  }
+}

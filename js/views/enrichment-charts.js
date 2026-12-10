@@ -80,6 +80,7 @@ function formatQ(value) {
 }
 
 function rankedMarkup(ranked, selectedPathway, colors) {
+  // Plot margins leave room for pathway labels and axis.
   const plot = { x: 190, y: 78, width: 410, height: 276 };
   const xFor = (value) => plot.x + Math.min(1, Math.max(0, value)) * plot.width;
   const slot = plot.height / Math.max(1, ranked.terms.length);
@@ -94,6 +95,7 @@ function rankedMarkup(ranked, selectedPathway, colors) {
   const dots = ranked.terms.map((term, index) => {
     const cy = plot.y + index * slot + slot / 2;
     const cx = xFor(term.q_value);
+    // Bubble radius: 4px base + sqrt(k) scaling, capped at 10px.
     const radius = Math.min(10, 4 + Math.sqrt(term.k));
     const selected = term.pathway === selectedPathway;
     const fill = term.significant ? colors.accent : colors.muted;

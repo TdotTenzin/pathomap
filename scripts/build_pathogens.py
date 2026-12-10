@@ -66,6 +66,7 @@ JSON_SCHEMA_PATH = ROOT / "data" / "schema" / "pathogens.schema.json"
 SCHEMA_VERSION = "3.0"
 DATASET_NAME = "pathomap"
 
+# Allowed Gram stain classifications follow microbiological convention.
 GRAM_STAIN_VALUES = ["Gram-positive", "Gram-negative", "Gram-variable", "unknown"]
 STRATEGY_VALUES = [
     "arrest",
@@ -111,6 +112,7 @@ COLUMNS = [
     "last_updated",
 ]
 
+# These pathogen_ids are included in sample-dataset.json for lightweight testing.
 SAMPLE_IDS = [1, 3, 13, 32, 48]
 
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
@@ -122,6 +124,7 @@ def taxonomy_search(
     name: str, pathogen_id: int, args: argparse.Namespace, tax_name: str | None = None
 ) -> int:
     candidates: list[str] = []
+    # Lookup tries tax_name override, then full name, then genus + species.
     for candidate in (tax_name, name, " ".join(name.split()[:2])):
         if candidate and candidate not in candidates:
             candidates.append(candidate)
@@ -183,6 +186,7 @@ def taxonomy_summaries(tax_ids: set[int], args: argparse.Namespace) -> dict[int,
                 continue
         missing.append(tax_id)
 
+    # NCBI E-Utilities allows up to 500 IDs per request; 50 is a conservative batch.
     for start in range(0, len(missing), 50):
         chunk = missing[start : start + 50]
         ids = ",".join(str(t) for t in chunk)
@@ -221,6 +225,7 @@ def lineage_fields(summary: dict) -> dict[str, str]:
 def report_rank(report: dict) -> tuple:
     info = report.get("assembly_info", {})
     level = info.get("assembly_level", "")
+    # Assembly rank 0 is best (Complete Genome); rank 4 is worst or unknown.
     level_rank = {
         "Complete Genome": 0,
         "Chromosome": 1,
@@ -492,6 +497,8 @@ def build_reference_rows(
         {
             "entity_id": registry[key],
             "doi": doi_display[key],
+            "pmid": None,
+            "source_database": "curated",
             "url": f"https://doi.org/{doi_display[key]}",
         }
         for key in used
@@ -669,9 +676,12 @@ CREATE INDEX idx_pathogens_strategy ON pathogens(strategy);
 CREATE INDEX idx_pathogens_gram_stain ON pathogens(gram_stain);
 
 CREATE TABLE "references" (
-  entity_id  TEXT PRIMARY KEY,
-  doi        TEXT NOT NULL UNIQUE,
-  url        TEXT NOT NULL
+  entity_id       TEXT PRIMARY KEY,
+  doi             TEXT UNIQUE,
+  pmid            TEXT UNIQUE,
+  source_database TEXT,
+  url             TEXT,
+  CHECK (doi IS NOT NULL OR pmid IS NOT NULL)
 );
 
 CREATE TABLE pathogen_references (
@@ -710,8 +720,17 @@ def write_sqlite(rows: list[dict], references: list[dict]) -> None:
             ],
         )
         con.executemany(
-            "INSERT INTO \"references\" (entity_id, doi, url) VALUES (?, ?, ?)",
-            [(ref["entity_id"], ref["doi"], ref["url"]) for ref in references],
+            "INSERT INTO \"references\" (entity_id, doi, pmid, source_database, url) VALUES (?, ?, ?, ?, ?)",
+            [
+                (
+                    ref["entity_id"],
+                    ref.get("doi"),
+                    ref.get("pmid"),
+                    ref.get("source_database", "curated"),
+                    ref.get("url"),
+                )
+                for ref in references
+            ],
         )
         con.executemany(
             "INSERT INTO pathogen_references (pathogen_id, reference_id) VALUES (?, ?)",

@@ -103,11 +103,12 @@ test('FDR cutoff is confined to the shared q-value plot column', () => {
     .replaceAll('\r\n', '\n');
   const markup = buildSignificanceLadderMarkup(enrichmentResult());
 
-  // Only the drawer with terms renders an axis; the empty significant drawer
-  // must not print a misleading cutoff.
-  assert.equal(markup.match(/class="fe-ladder-axis-plot"/g).length, 1);
-  assert.equal(markup.match(/class="fe-ladder-cutoff-label"/g).length, 1);
-  assert.equal(markup.match(/class="fe-ladder-track">\s*<span class="fe-ladder-cutoff"/g).length, 2);
+  // Each populated drawer (here Significant has one term, Tested three) gets
+  // its own shared axis; empty drawers (see the filtered case below) must not
+  // print a misleading cutoff.
+  assert.equal(markup.match(/class="fe-ladder-axis-plot"/g).length, 2);
+  assert.equal(markup.match(/class="fe-ladder-cutoff-label"/g).length, 2);
+  assert.equal(markup.match(/class="fe-ladder-track">\s*<span class="fe-ladder-cutoff"/g).length, 4);
   assert.match(markup, /class="fe-ladder-axis-plot">[\s\S]*?class="fe-ladder-cutoff-label"/);
 
   assert.match(css, /\.fe-ladder-track \{[\s\S]*?position: relative;/);

@@ -27,15 +27,18 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import analyze_interactions
 import build_effectors_host_proteins
+import build_external
 import build_geo
 import build_interactions
 import build_pathogens
+import report_mapping_coverage
 from build_common import utc_now
 from io_utils import no_writes, read_json, write_bytes, write_json, writes_enabled
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 MANIFEST_PATH = DATA_DIR / "build-manifest.json"
+# Bump this when stage output structure changes so cached state is invalidated.
 MANIFEST_VERSION = "1.0"
 
 
@@ -67,6 +70,7 @@ STAGES: tuple[Stage, ...] = (
             DATA_DIR / "pathomap-dataset.json",
             DATA_DIR / "sample-dataset.json",
             DATA_DIR / "derived" / "effector_features.json",
+            DATA_DIR / "derived" / "effector_uniprot_resolution.json",
             DATA_DIR / "pathomap.db",
             DATA_DIR / "schema.sql",
             DATA_DIR / "sources" / "effector_ids.json",
@@ -88,6 +92,17 @@ STAGES: tuple[Stage, ...] = (
         build_interactions.build,
     ),
     Stage(
+        "external",
+        (
+            DATA_DIR / "pathomap-dataset.json",
+            DATA_DIR / "pathomap.db",
+            DATA_DIR / "schema.sql",
+            DATA_DIR / "derived" / "external_ingestion.json",
+            DATA_DIR / "sources" / "interaction_evidence_ids.json",
+        ),
+        build_external.build,
+    ),
+    Stage(
         "analysis",
         (
             DATA_DIR / "derived" / "interaction_analysis.json",
@@ -103,6 +118,11 @@ STAGES: tuple[Stage, ...] = (
             DATA_DIR / "schema" / "geo_omics.schema.json",
         ),
         build_geo.build,
+    ),
+    Stage(
+        "coverage",
+        (DATA_DIR / "derived" / "mapping_coverage.json",),
+        report_mapping_coverage.build,
     ),
 )
 
@@ -191,6 +211,7 @@ def stale_outputs(stage: Stage, manifest: dict) -> list[str]:
     recorded = manifest.get("stages", {}).get(stage.name, {})
     current = stage_state(stage)
     stale: list[str] = []
+    # Artifact hashes are compared against the manifest to detect staleness.
     for label, state in current.items():
         if label not in recorded:
             stale.append(f"{label}: not recorded")
@@ -218,6 +239,7 @@ def run_pipeline(
             print(f"error: unknown stage {only!r}", file=sys.stderr)
             return 2
 
+    # Backups are skipped in check mode because no writes occur.
     backup = backup_outputs(selected) if not check else {}
     manifest = read_manifest(manifest_path)
     recorded_stages = manifest.get("stages", {}) if manifest else {}

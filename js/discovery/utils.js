@@ -42,6 +42,7 @@ export function percent(value, digits = 1) {
   return value === null || !Number.isFinite(value) ? '—' : `${(value * 100).toFixed(digits)}%`;
 }
 
+// Jaccard similarity: |intersection| / |union| of the two sets.
 export function jaccard(a, b) {
   const left = new Set(a);
   const right = new Set(b);

@@ -16,6 +16,7 @@
   <meta name="description" content="Compare host gene expression during infection with known effector targets.">
   <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
   <script>
+    // Applies the saved theme before CSS loads to prevent a flash of unstyled content (FOUC).
     (function () {
       try {
         if (localStorage.getItem('pathomap-theme') === 'dark') {

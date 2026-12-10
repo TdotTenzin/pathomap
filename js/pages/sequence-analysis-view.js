@@ -52,6 +52,7 @@ function paddedDomain(values) {
   if (!values.length) return { min: 0, max: 1 };
   let min = Math.min(...values);
   let max = Math.max(...values);
+  // 5% pad when min==max, 6% otherwise; prevents zero-width domains.
   if (min === max) {
     const pad = Math.abs(min) * 0.05 || 1;
     min -= pad;
@@ -110,6 +111,7 @@ export function buildFingerprintMarkup(table, selectedId = '', groupKey = 'pheno
     const metrics = SEQUENCE_METRICS.map((metric) => {
       const value = featureValue(row, metric.key);
       const domain = domains[metric.key];
+      // Fill clamped to 2-100% and scaled to the domain span.
       const fill = value === null
         ? 0
         : round(Math.max(2, Math.min(100, ((value - domain.min) / domain.span) * 100)), 1);

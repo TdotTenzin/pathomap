@@ -43,6 +43,7 @@ ENTITY_PREFIXES = {
 }
 
 ENTITY_ID_PATTERN = re.compile(r"^PM-(PAT|EFF|HST|REF|TGT|INT|EVD|OMX|OMS|OMC)-(\d{4,})$")
+# Zero-pads numeric IDs to at least 4 digits (for example, PM-PAT-0001).
 MIN_SEQUENCE_WIDTH = 4
 
 
@@ -75,6 +76,7 @@ def is_entity_id(value: Any, entity_type: str | None = None) -> bool:
 
 def effector_key(pathogen_id: int, effector_name: str) -> str:
     """Natural key used to keep effector IDs stable across builds."""
+    # pathogen_id + name form the stable effector identity across builds.
     return f"{int(pathogen_id)}|{effector_name.strip()}"
 
 

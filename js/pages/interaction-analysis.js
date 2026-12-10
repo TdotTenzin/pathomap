@@ -332,6 +332,7 @@ function bindFilters() {
     els.search?.addEventListener('input', (event) => {
         state.filters.search = event.target.value;
         clearTimeout(searchTimer);
+        // 120ms debounce balances responsiveness vs input cost.
         searchTimer = setTimeout(applyFilters, 120);
     });
 
@@ -603,6 +604,7 @@ function bindExports() {
 }
 
 function bindNetworkShortcuts() {
+    // 'd' toggles the details panel; ignored while typing in form fields.
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'd' && event.key !== 'D') return;
         if (event.altKey || event.ctrlKey || event.metaKey) return;

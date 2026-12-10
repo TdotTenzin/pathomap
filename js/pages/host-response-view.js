@@ -82,6 +82,7 @@ function visualTokens(value) {
     .filter(Boolean);
 }
 
+// Percent floor keeps even zero-share bands visible in visual tracks.
 function visualPercent(value, floor = 10) {
   const number = Number(value);
   if (!Number.isFinite(number)) return floor;
@@ -109,6 +110,7 @@ function visualGroupFor(item, groupKey, presenceByProcess, pathogens) {
 function ribbonBands(item, mechanismCounts) {
   const labels = visualTokens(item.mechanisms).slice(0, 4);
   if (!labels.length) labels.push('Mechanism not recorded');
+  // Share splits evenly among bands, with a bonus for high-count mechanisms.
   const share = Math.round(100 / labels.length);
 
   return labels.map((label, index) => {

@@ -10,6 +10,7 @@ export function createLink(href, text, className = 'db-link') {
   link.href = href;
   link.textContent = text || href;
   link.target = '_blank';
+  // rel="noopener noreferrer" prevents tabnabbing when opening links.
   link.rel = 'noopener noreferrer';
   return link;
 }

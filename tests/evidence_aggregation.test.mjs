@@ -336,6 +336,7 @@ test('validateEvidenceDataset handles missing interaction_evidence', () => {
 });
 
 test('evidenceClassOrder is correctly ordered from strongest to weakest', () => {
+  // Defines the strength hierarchy: experimental > predicted > annotation-derived > hypothetical.
   assert.deepEqual(evidenceClassOrder, ['experimental', 'predicted', 'annotation-derived', 'hypothetical']);
 });
 

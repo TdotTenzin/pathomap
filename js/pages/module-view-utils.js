@@ -34,6 +34,7 @@ export function filterResultTable(result, title, filters = {}, searchFields = []
   if (!result) return result;
   const query = String(filters.search || '').trim().toLowerCase();
   const active = Object.entries(filters).filter(([key, value]) => key !== 'search' && value);
+  // exactFields/containsFields remap filter keys to result-table column names.
   const exact = active
     .filter(([key]) => !containsFields[key])
     .map(([key, value]) => [exactFields[key] || key, value]);

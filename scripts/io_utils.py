@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
+# This flag lets --check mode suppress all filesystem writes.
 _WRITES_ENABLED = True
 
 
@@ -58,6 +59,7 @@ def write_text(path: Path, text: str, *, atomic: bool = True) -> None:
         return
     payload = text.encode("utf-8")
     path.parent.mkdir(parents=True, exist_ok=True)
+    # atomic=False is used when the caller handles atomicity (for example, a SQLite transaction).
     if not atomic:
         path.write_bytes(payload)
         return

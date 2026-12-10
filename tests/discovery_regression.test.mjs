@@ -75,9 +75,14 @@ function compareOutputs(snapshot, output, moduleId) {
 
   // Deep compare with tolerance for floating-point numbers
   function deepCompare(a, b, path = '') {
+    // Build timestamps change on every rebuild and are metadata, not analysis
+    // output; comparing them would make this regression test permanently red.
+    if (/(datasetBuiltAt|generatedAt|builtAt)$/.test(path)) return;
+
     if (a === b) return;
 
     if (typeof a === 'number' && typeof b === 'number') {
+      // 1e-6 tolerance absorbs floating-point run-to-run differences.
       if (Math.abs(a - b) > 1e-6) {
         differences.push(`${path}: expected ${a}, got ${b}`);
       }

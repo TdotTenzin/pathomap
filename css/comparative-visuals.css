@@ -335,6 +335,7 @@
 .cpa-cluster-rail {
   position: relative;
   display: grid;
+  /* minmax floor keeps cluster nodes at a readable minimum width. */
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 14px;
   padding-top: 12px;

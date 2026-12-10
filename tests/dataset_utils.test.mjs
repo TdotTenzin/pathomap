@@ -199,6 +199,39 @@ test('normalizeDataset drops undeclared fields and reports final row counts', ()
     });
 });
 
+test('normalizeDataset resolves PMID-only references and keeps imported evidence provenance', () => {
+    const normalized = normalizeDataset({
+        pathogens: [{ entity_id: 'PM-PAT-0001', pathogen_id: 1, name: 'Alpha' }],
+        references: [{ entity_id: 'PM-REF-0001', pmid: '38064550', source_database: 'intact' }],
+        interactions: [{
+            interaction_id: 'PM-INT-0001',
+            effector_id: 'PM-EFF-0001',
+            host_protein_id: 'PM-HST-0001',
+        }],
+        interaction_evidence: [{
+            evidence_id: 'PM-EVD-0001',
+            interaction_id: 'PM-INT-0001',
+            evidence_class: 'experimental',
+            source_database: 'intact',
+            source_record_id: 'intact:EBI-1',
+            detection_method: 'affinity chromatography',
+            confidence_value: '0.35',
+        }],
+    });
+
+    const reference = normalized.references[0];
+    assert.equal(reference.doi, null);
+    assert.equal(reference.pmid, '38064550');
+    assert.equal(reference.url, 'https://pubmed.ncbi.nlm.nih.gov/38064550/');
+    assert.equal(reference.source_database, 'intact');
+
+    const evidence = normalized.interaction_evidence[0];
+    assert.equal(evidence.source_database, 'intact');
+    assert.equal(evidence.source_record_id, 'intact:EBI-1');
+    assert.equal(evidence.detection_method, 'affinity chromatography');
+    assert.equal(evidence.confidence_value, 0.35);
+});
+
 test('computeDatasetQuality returns structured quality metrics', () => {
     const quality = computeDatasetQuality({
         pathogens: [
@@ -242,6 +275,27 @@ test('computeDatasetQuality returns structured quality metrics', () => {
     // Check overall issues
     assert.ok(Array.isArray(quality.overall.issues));
     assert.ok(Array.isArray(quality.overall.strengths));
+});
+
+test('computeDatasetQuality reports external evidence and identifier provenance', () => {
+    const quality = computeDatasetQuality({
+        pathogens: [{ pathogen_id: 1, name: 'Alpha' }],
+        interaction_evidence: [
+            { evidence_id: 'PM-EVD-0001', interaction_id: 'PM-INT-0001', source_database: 'intact' },
+            { evidence_id: 'PM-EVD-0002', interaction_id: 'PM-INT-0001', source_database: 'curated' },
+        ],
+        external_identifiers: [
+            { entity_id: 'PM-EFF-0001', source_database: 'uniprot' },
+            { entity_id: 'PM-EFF-0002', source_database: 'uniprot' },
+            { entity_id: 'PM-PAT-0001', source_database: 'ncbi_taxonomy' },
+        ],
+    });
+
+    assert.equal(quality.external.evidence_records, 2);
+    assert.deepEqual(quality.external.evidence_by_source, { intact: 1, curated: 1 });
+    assert.equal(quality.external.imported_evidence, 1);
+    assert.equal(quality.external.external_identifiers, 3);
+    assert.deepEqual(quality.external.identifiers_by_source, { uniprot: 2, ncbi_taxonomy: 1 });
 });
 
 test('computeDatasetQuality handles empty datasets', () => {

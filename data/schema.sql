@@ -35,9 +35,12 @@ CREATE INDEX idx_pathogens_strategy ON pathogens(strategy);
 CREATE INDEX idx_pathogens_gram_stain ON pathogens(gram_stain);
 
 CREATE TABLE "references" (
-  entity_id  TEXT PRIMARY KEY,
-  doi        TEXT NOT NULL UNIQUE,
-  url        TEXT NOT NULL
+  entity_id       TEXT PRIMARY KEY,
+  doi             TEXT UNIQUE,
+  pmid            TEXT UNIQUE,
+  source_database TEXT,
+  url             TEXT,
+  CHECK (doi IS NOT NULL OR pmid IS NOT NULL)
 );
 
 CREATE TABLE pathogen_references (
@@ -160,7 +163,60 @@ CREATE TABLE interaction_evidence (
   pmid TEXT,
   database_accession TEXT,
   provenance TEXT NOT NULL,
-  note TEXT
+  note TEXT,
+  source_database TEXT,
+  source_record_id TEXT,
+  detection_method TEXT,
+  interaction_type TEXT,
+  confidence_value REAL,
+  confidence_method TEXT,
+  retrieved_at TEXT
 );
 CREATE INDEX idx_interaction_evidence_interaction_id ON interaction_evidence(interaction_id);
 CREATE INDEX idx_interaction_evidence_class ON interaction_evidence(evidence_class);
+CREATE INDEX idx_interaction_evidence_source ON interaction_evidence(source_database);
+
+-- PathoMap v3.0 external source schema
+CREATE TABLE external_identifiers (
+  identifier_id   INTEGER PRIMARY KEY,
+  entity_type     TEXT NOT NULL CHECK (entity_type IN
+                    ('pathogen','effector','host_protein','host_target','interaction','reference')),
+  entity_id       TEXT NOT NULL,
+  source_database TEXT NOT NULL,
+  accession       TEXT NOT NULL,
+  is_primary      INTEGER NOT NULL DEFAULT 0 CHECK (is_primary IN (0,1)),
+  retrieved_at    TEXT NOT NULL,
+  UNIQUE (source_database, accession, entity_type, entity_id)
+);
+CREATE INDEX idx_external_identifiers_entity ON external_identifiers(entity_type, entity_id);
+CREATE INDEX idx_external_identifiers_source ON external_identifiers(source_database);
+
+CREATE TABLE external_records (
+  source_database  TEXT NOT NULL,
+  source_record_id TEXT NOT NULL,
+  record_type      TEXT NOT NULL CHECK (record_type IN
+                     ('interaction','protein','annotation','study')),
+  retrieved_at     TEXT NOT NULL,
+  payload_sha256   TEXT NOT NULL,
+  payload          TEXT NOT NULL,
+  mapping_status   TEXT NOT NULL CHECK (mapping_status IN
+                     ('mapped','partial','unmapped','ambiguous','rejected')),
+  mapped_entity_id TEXT,
+  mapping_notes    TEXT,
+  PRIMARY KEY (source_database, source_record_id)
+);
+CREATE INDEX idx_external_records_status ON external_records(mapping_status);
+
+CREATE TABLE annotations (
+  annotation_id    INTEGER PRIMARY KEY,
+  entity_type      TEXT NOT NULL CHECK (entity_type IN
+                     ('pathogen','effector','host_protein','host_target')),
+  entity_id        TEXT NOT NULL,
+  annotation_type  TEXT NOT NULL,
+  annotation_value TEXT NOT NULL,
+  source_database  TEXT NOT NULL,
+  source_record_id TEXT,
+  retrieved_at     TEXT NOT NULL,
+  UNIQUE (entity_type, entity_id, annotation_type, annotation_value)
+);
+CREATE INDEX idx_annotations_entity ON annotations(entity_type, entity_id);

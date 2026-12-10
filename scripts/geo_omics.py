@@ -16,6 +16,8 @@ from collections import defaultdict
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 HOST_TAX_ID = 9606
+# These constants encode the analysis policy: auto-confirm threshold, minimum test
+# replicates, missingness cutoff, default FDR and log2FC thresholds.
 MIN_AUTO_REPLICATES = 3
 MIN_TEST_REPLICATES = 2
 MAX_MISSING_FRACTION = 0.20
@@ -62,6 +64,7 @@ def split_multi(value: Any) -> list[str]:
 
 
 def _add_field(target: dict[str, Any], key: str, value: Any) -> None:
+    # Repeated values are collected into a list; single values remain scalar.
     value = clean(value)
     if value is None:
         return
@@ -117,6 +120,7 @@ def parse_series_matrix(text: str) -> dict[str, Any]:
         if key.startswith("Series_"):
             field = key[len("Series_"):]
             value: Any = values[0] if len(values) == 1 else values
+            # Series_* rows merge repeated values into lists.
             if field in series:
                 existing = series[field]
                 series[field] = (existing if isinstance(existing, list) else [existing]) + values
@@ -126,6 +130,7 @@ def parse_series_matrix(text: str) -> dict[str, Any]:
             field = key[len("Sample_"):]
             # Strip the common _ch1 suffix for stable field names.
             field = re.sub(r"_ch\d+$", "", field)
+            # Sample_* rows stay as separate per-sample rows.
             sample_rows[field].append(values)
 
     sample_count = 0
@@ -382,6 +387,7 @@ def _covariate_key(sample: Mapping[str, Any]) -> tuple[Any, ...]:
 
 
 def _pathogen_from_samples(samples: Sequence[Mapping[str, Any]]) -> Optional[str]:
+    # A pathogen is returned only when all samples agree; mixed groups get None.
     values = {sample.get("pathogen_entity_id") for sample in samples if sample.get("pathogen_entity_id")}
     return next(iter(values)) if len(values) == 1 else None
 
@@ -499,6 +505,8 @@ def build_contrasts(
         for sample in group:
             label = sample.get("condition_label") or sample.get("infection_status") or "unknown"
             (cases if sample.get("condition_role") == "case" else controls)[label].append(sample)
+        # Automatic contrasts are emitted per case-label x control-label pair.
+        # Each pair stays within one covariate-matched group.
         for case_label, case_samples in cases.items():
             for control_label, control_samples in controls.items():
                 if not matrix_supported:
@@ -541,6 +549,7 @@ def sample_variance(values: Sequence[float]) -> Optional[float]:
     return sum((value - average) ** 2 for value in numbers) / (len(numbers) - 1)
 
 
+# Standard Numerical Recipes/Lentz continued-fraction evaluation for the incomplete beta function.
 def _betacf(a: float, b: float, x: float) -> float:
     """Continued fraction for the regularized incomplete beta function."""
     max_iterations = 200
@@ -685,6 +694,7 @@ def benjamini_hochberg(p_values: Sequence[Optional[float]]) -> list[Optional[flo
     total = len(indexed)
     adjusted: list[Optional[float]] = [None for _ in p_values]
     running = 1.0
+    # The backward pass enforces monotone non-decreasing q-values.
     for rank in range(total, 0, -1):
         index, p_value = indexed[rank - 1]
         running = min(running, p_value * total / rank)
@@ -728,6 +738,7 @@ def collapse_features(features: Sequence[Mapping[str, Any]]) -> list[dict[str, A
                     sample_values[sample_id].append(float(value))
         values = {sample_id: _median(numbers) for sample_id, numbers in sample_values.items()}
         values = {sample_id: value for sample_id, value in values.items() if value is not None}
+        # mapping_status is resolved only when all probes agree on one protein.
         mapping_status = "resolved" if len(protein_ids) == 1 else ("ambiguous" if len(protein_ids) > 1 else "unmapped")
         collapsed.append(
             {
@@ -790,10 +801,12 @@ def calculate_contrast(
         if contrast.get("pairing") == "paired":
             case_values = [values.get(case_id) for case_id, _ in pairs]
             control_values = [values.get(control_id) for _, control_id in pairs]
+            # Paired missingness is counted over both values in each complete donor pair.
             missing_fraction = sum(value is None for value in [*case_values, *control_values]) / (2 * len(pairs))
         else:
             case_values = [values.get(sample_id) for sample_id in case_ids]
             control_values = [values.get(sample_id) for sample_id in control_ids]
+            # Unpaired missingness is counted over all case and control samples.
             missing_fraction = (
                 sum(value is None for value in case_values) + sum(value is None for value in control_values)
             ) / (len(case_values) + len(control_values))
@@ -1007,6 +1020,7 @@ def resolve_feature_mapping(
                 "candidates": [],
             }
         if len(records) > 1 or any(record.get("status") == "ambiguous" for record in records):
+            # Ambiguous mapping records short-circuit later lookup attempts.
             return {
                 "protein_entity_id": None,
                 "mapping_status": "ambiguous",

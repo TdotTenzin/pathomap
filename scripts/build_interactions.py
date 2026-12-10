@@ -43,6 +43,7 @@ EVIDENCE_CLASSES = {"experimental", "predicted", "annotation-derived", "hypothet
 
 
 def load_manual_evidence() -> list[dict]:
+    # Loads optional curator-supplied evidence for interactions.
     if not EVIDENCE_SEED_PATH.exists():
         return []
     payload = read_json(EVIDENCE_SEED_PATH)
@@ -80,6 +81,7 @@ def build_records(dataset: dict) -> tuple[list[dict], list[dict], dict[str, str]
     interaction_registry = assign_registry_ids(sorted(key for key, _e, _p in candidates), interaction_registry, "interaction")
     interactions: list[dict] = []
     evidence_inputs: list[dict] = []
+    # Ensures each effector-protein relationship appears only once.
     seen_pairs: set[str] = set()
     for key, effector, protein in sorted(candidates):
         if key in seen_pairs:
@@ -102,6 +104,13 @@ def build_records(dataset: dict) -> tuple[list[dict], list[dict], dict[str, str]
             "database_accession": None,
             "provenance": "data/sources/effectors_seed.json; data/sources/host_target_audit.json",
             "note": "Relationship is derived from the original target annotation; it is not independent experimental evidence.",
+            "source_database": "pathomap-derived",
+            "source_record_id": None,
+            "detection_method": None,
+            "interaction_type": None,
+            "confidence_value": None,
+            "confidence_method": None,
+            "retrieved_at": None,
         })
 
     by_pair = {interaction_key(row["effector_id"], row["host_protein_id"]): row["interaction_id"] for row in interactions}
@@ -124,6 +133,13 @@ def build_records(dataset: dict) -> tuple[list[dict], list[dict], dict[str, str]
             "database_accession": str(row.get("database_accession") or "").strip() or None,
             "provenance": provenance,
             "note": str(row.get("note") or "").strip() or None,
+            "source_database": "manual",
+            "source_record_id": None,
+            "detection_method": None,
+            "interaction_type": None,
+            "confidence_value": None,
+            "confidence_method": None,
+            "retrieved_at": None,
         })
 
     def evidence_key(row: dict) -> str:
@@ -161,10 +177,18 @@ CREATE TABLE interaction_evidence (
   pmid TEXT,
   database_accession TEXT,
   provenance TEXT NOT NULL,
-  note TEXT
+  note TEXT,
+  source_database TEXT,
+  source_record_id TEXT,
+  detection_method TEXT,
+  interaction_type TEXT,
+  confidence_value REAL,
+  confidence_method TEXT,
+  retrieved_at TEXT
 );
 CREATE INDEX idx_interaction_evidence_interaction_id ON interaction_evidence(interaction_id);
 CREATE INDEX idx_interaction_evidence_class ON interaction_evidence(evidence_class);
+CREATE INDEX idx_interaction_evidence_source ON interaction_evidence(source_database);
 """
 
 
@@ -180,7 +204,7 @@ def write_sqlite(interactions: list[dict], evidence: list[dict]) -> None:
             interactions,
         )
         con.executemany(
-            "INSERT INTO interaction_evidence VALUES (:evidence_id,:interaction_id,:evidence_class,:doi,:pmid,:database_accession,:provenance,:note)",
+            "INSERT INTO interaction_evidence VALUES (:evidence_id,:interaction_id,:evidence_class,:doi,:pmid,:database_accession,:provenance,:note,:source_database,:source_record_id,:detection_method,:interaction_type,:confidence_value,:confidence_method,:retrieved_at)",
             evidence,
         )
         issues = con.execute("PRAGMA foreign_key_check").fetchall()

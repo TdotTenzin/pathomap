@@ -6,6 +6,7 @@
 */
 
 const TYPE_ORDER = { pathogen: 0, effector: 1, host_protein: 2 };
+// Golden angle ~2.399 rad gives an even spiral distribution in seedOrganicPositions.
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 // The overview of the curated graph is necessarily small; a restrictive

@@ -30,6 +30,7 @@ import {
 } from './network-layout.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+// PAN_THRESHOLD 4px prevents drag jitter; batch size 80 for progressive rendering.
 const NODE_RADIUS = 9;
 const PAN_THRESHOLD = 4;
 const PROGRESSIVE_BATCH = 80;
@@ -65,6 +66,7 @@ function labelRadiusFromWidth(width) {
     return Math.min(140, Math.max(20, width / 2 + 6));
 }
 
+// Label priority: selected +200, connected +80, pathogen/host nodes +16-18.
 function labelPriority(node, degree = 0, flags = {}) {
     let priority = Math.min(24, degree) * 0.7;
     if (node.type === 'pathogen') priority += 16;

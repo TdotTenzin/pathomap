@@ -14,9 +14,11 @@ data/sources/ (curated seeds + API caches)
     -> data/pathomap-dataset.json + data/sample-dataset.json
     -> data/pathomap.db + data/schema.sql
     -> scripts/build_interactions.py (relationships + row-level evidence)
+    -> scripts/build_external.py (identifiers, IntAct/PHI-base/HPIDB adapters, staging)
     -> scripts/analyze_interactions.py -> data/derived/interaction_analysis.json
     -> scripts/build_geo.py -> data/derived/geo/geo_catalog.json
-    (scripts/build_all.py runs all five stages; scripts/discover_geo.py is review-gated)
+    -> scripts/report_mapping_coverage.py -> data/derived/mapping_coverage.json
+    (scripts/build_all.py runs all seven stages; scripts/discover_geo.py is review-gated)
 
 pages/index.html -> js/main.js -> js/ui/discovery.js -> js/discovery/ingest.js
                  -> js/discovery/engine.js -> js/discovery/modules/*.js
@@ -62,11 +64,9 @@ host-pathogen-tracker/
 │   │   ├── csv.js              # Delimited paste/upload parser
 │   │   └── features.js         # Sequence descriptors mirroring the Python build
 │   ├── ui/
-│   │   ├── analyses.js         # Curated dataset analysis cards
 │   │   ├── discovery.js        # Discovery workspace wiring
 │   │   ├── module-view.js      # Shared module card/table/network renderer
-│   │   ├── theme.js            # Dark-mode persistence
-│   │   └── upload.js           # Legacy upload bar (superseded by discovery.js)
+│   │   └── theme.js            # Dark-mode persistence
 │   ├── utils/
 │   │   ├── dataset.js          # Upload validation + normalization
 │   │   └── export.js           # JSON/CSV/SVG download helpers
@@ -92,7 +92,10 @@ host-pathogen-tracker/
 │   ├── build_geo.py            # GEO ingest, contrasts, gene mapping, omics catalog
 │   ├── discover_geo.py         # Review-gated GEO candidate discovery
 │   ├── geo_client.py / geo_omics.py  # GEO E-utilities/FTP client and omics build helpers
-│   ├── api_clients.py          # UniProt/InterPro/Pfam/STRING clients
+│   ├── api_clients.py          # Compatibility facade over scripts/sources/*
+│   ├── ingestion/              # Shared cache policy, normalizer, source registry
+│   ├── sources/                # Per-provider adapters (uniprot, interpro, string)
+│   ├── report_mapping_coverage.py  # Derived identifier-mapping coverage report
 │   ├── http_client.py          # Shared HTTP, caching, throttling, retries
 │   ├── build_common.py / io_utils.py / identifiers.py  # Shared build helpers and stable IDs
 ├── data/
@@ -102,7 +105,7 @@ host-pathogen-tracker/
 │   ├── schema.sql              # Generated SQLite DDL
 │   ├── classification-mapping.json  # Manually maintained classification map
 │   ├── schema/                 # Generated JSON Schema
-│   ├── derived/                # Generated analysis artifacts (interaction_analysis, geo/, effector_features)
+│   ├── derived/                # Generated analysis artifacts (interaction_analysis, mapping_coverage, geo/, effector_features)
 │   └── sources/                # Curated seeds, overrides, registries and API caches
 └── docs/                       # Documentation (see docs/README.md)
 ```
@@ -124,7 +127,6 @@ Vanilla ES modules, no build step, no external dependencies.
 | `js/discovery/engine.js` | Module orchestration, validation, status counts | `runDiscovery()`, `DISCOVERY_MODULES` |
 | `js/experiment/features.js` | Sequence descriptors | `calculateFeatures()`, `SEQUENCE_FEATURE_KEYS` |
 | `js/ui/discovery.js` | Discovery workspace wiring | `initDiscovery()` |
-| `js/ui/upload.js` | Legacy upload bar, no longer booted | `initUpload()` (unused) |
 | `js/views/database.js` | Seven-tab database browser rendering | `initDatabase()`, `renderDatabase()` |
 | `js/data/interaction-analysis.js` | Fetch optional Phase 4 analysis artifact | `loadInteractionAnalysis()` |
 | `js/data/omics-loader.js` | Fetch and attach the GEO omics catalog | `loadOmicsCatalog()`, `attachOmicsCatalog()` |
@@ -197,13 +199,16 @@ Transparency stays in the footer; every page shares the same module nav.
 | Pathogens | `build_pathogens.py` | `pathogens_seed.json`, `pathogen_overrides.json`, NCBI APIs | `pathomap-dataset.json`, `pathomap.db`, `schema.sql`, `schema/pathogens.schema.json` |
 | Proteins | `build_effectors_host_proteins.py` | `effectors_seed.json`, `host_proteins_seed.json`, `effector_uniprot_mapping.json`, UniProt/InterPro/Pfam/STRING APIs | Updated `pathomap-dataset.json`, `sample-dataset.json`, `pathomap.db`, `schema.sql` |
 | Interactions | `build_interactions.py` | Dataset effectors/host targets/host proteins, interaction seeds, ID registries | `interactions`, `interaction_evidence`, updated dataset/sample, SQLite tables, registries |
+| External | `build_external.py` | Dataset + optional `data/sources/{intact,phibase,hpidb}/` downloads | `external_identifiers`, `external_records`, `annotations`, imported evidence, `data/derived/external_ingestion.json` |
 | Analysis | `analyze_interactions.py` | Validated dataset interactions/evidence | `data/derived/interaction_analysis.json`, `interaction_analysis_sample.json` |
 | GEO omics | `build_geo.py` | `geo_series_seeds.json`, `data/sources/geo/` caches | `data/derived/geo/geo_catalog.json`, `gene_protein_map.json`, `studies/<GSE>.json`, `schema/geo_omics.schema.json` |
 | GEO discovery | `discover_geo.py` (manual) | `geo_search_config.json`, NCBI E-utilities | `geo_series_candidates.json` review file (never ingested directly) |
+| Coverage | `report_mapping_coverage.py` | Validated dataset + `effector_uniprot_resolution.json` | `data/derived/mapping_coverage.json` |
 | Orchestration | `build_all.py` | All stages above | Full artifact set, `data/build-manifest.json`, automatic rollback on failure |
 
 Run order matters: proteins expect the pathogens dataset, interactions expect resolved proteins,
-and analysis expects the interaction table. Details are in `docs/DATA_PIPELINE.md`.
+external expects the interaction table, and analysis expects the final evidence table. Details are in
+`docs/DATA_PIPELINE.md`.
 
 ## Caching
 

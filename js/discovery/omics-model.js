@@ -162,6 +162,7 @@ export function validateOmicsDataset(dataset, hostProteinIds = null) {
         issues.push(`Contrast ${contrast.entity_id} references unknown sample ${sampleId}.`);
       }
     });
+    // Analyzed contrasts need at least 2 samples per group for the statistical tests.
     if (contrast.status === 'analyzed' && (caseIds.size < 2 || controlIds.size < 2)) {
       issues.push(`Analyzed contrast ${contrast.entity_id} has fewer than two samples per group.`);
     }

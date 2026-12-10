@@ -271,6 +271,7 @@ function bindFilters() {
     els.search?.addEventListener('input', (event) => {
         state.filters.search = event.target.value;
         clearTimeout(searchTimer);
+        // 120ms debounce balances responsiveness vs input cost.
         searchTimer = setTimeout(applyFilters, 120);
     });
 

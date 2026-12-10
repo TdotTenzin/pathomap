@@ -28,6 +28,7 @@ DATASET_PATH = ROOT / "data" / "pathomap-dataset.json"
 OUTPUT_PATH = ROOT / "data" / "derived" / "interaction_analysis.json"
 SAMPLE_DATASET_PATH = ROOT / "data" / "sample-dataset.json"
 SAMPLE_OUTPUT_PATH = ROOT / "data" / "derived" / "interaction_analysis_sample.json"
+# Increment both versions together to keep the analysis output schema-compatible.
 ANALYSIS_VERSION = "1.3"
 OUTPUT_SCHEMA_VERSION = "1.3"
 # Audit decisions that are complete enough to be shown as target associations.
@@ -40,6 +41,7 @@ ANNOTATED_TARGET_STATUSES = {
     "non_protein",
 }
 EVIDENCE_CLASSES = {"experimental", "predicted", "annotation-derived", "hypothetical"}
+# Maps evidence classes to numeric ranks where higher values indicate stronger evidence.
 EVIDENCE_PRIORITY = {
     "experimental": 4,
     "predicted": 3,
@@ -108,13 +110,16 @@ def classify_pathogen(row: dict) -> str:
         return str(gram_stain)
 
     text = " ".join(str(row.get(field) or "") for field in ("name", "phylum", "class_name")).lower()
+    # Match taxonomy terms for viruses in the combined text fields.
     if re.search(r"viricota|viridae|virus", text):
         return "Virus"
+    # Match taxonomy terms for fungi in the combined text fields.
     if re.search(
         r"ascomycota|basidiomycota|mucoromycota|chytridiomycota|microsporid|fungus|fungi",
         text,
     ):
         return "Fungus"
+    # Match taxonomy terms for parasites in the combined text fields.
     if re.search(
         r"apicomplexa|nematoda|platyhelminthes|kinetoplastida|amoebozoa|parasite|"
         r"plasmodium|toxoplasma|trypanosoma|leishmania|giardia|entamoeba",
@@ -366,6 +371,7 @@ def retained_source_records(dataset: dict) -> dict:
             continue
         valid_interactions.append(row)
 
+    # Deduplicate by effector-protein pair, keeping the lexicographically earliest interaction_id.
     by_pair: dict[tuple[str, str], dict] = {}
     for row in sorted(valid_interactions, key=lambda item: item["interaction_id"]):
         by_pair.setdefault((row["effector_id"], row["host_protein_id"]), row)

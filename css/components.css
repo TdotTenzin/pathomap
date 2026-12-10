@@ -2,7 +2,7 @@
   components.css - UI component styles for the PathoMap database browser.
 
   Purpose: Styles every interactive/mounted component rendered by
-  js/views/database.js and js/ui/upload.js. Loaded AFTER base.css and
+  js/views/database.js. Loaded AFTER base.css and
   layout.css so it can override element defaults with component classes.
 
   Contents:
@@ -14,7 +14,6 @@
                                               classifications (keyed by
                                               [data-entity-class="..."] and themed
                                               with shared badge tokens).
-    - .db-upload-bar / .upload-status         Upload controls and status messages.
     - .db-pagination                          Prev/Next pagination controls.
     - @media 768px                            Mobile stacking for toolbar/pagination.
 
@@ -742,57 +741,11 @@ a.tool-btn {
 }
 
 /* Upload */
-.db-upload-bar {
-  margin: 24px 0 18px 0;
-  padding: 16px 18px;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
-}
-
-.db-upload-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
 .file-input-label {
   display: flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
-}
-
-.dataset-file-name {
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-}
-
-.upload-input-inline {
-  font-family: var(--font);
-  font-size: var(--font-size-sm);
-  color: var(--color-text);
-}
-
-.upload-status {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  margin-bottom: 0;
-}
-
-.upload-status[data-state="success"] {
-  color: var(--color-success);
-}
-
-.upload-status[data-state="warning"] {
-  color: var(--color-warning);
-}
-
-.upload-status[data-state="error"] {
-  color: var(--color-error);
 }
 
 @media (max-width: 768px) {
@@ -809,7 +762,6 @@ a.tool-btn {
     width: 100%;
     min-width: 0;
   }
-  .db-upload-actions .tool-btn,
   .db-toolbar .tool-btn,
   .db-pagination-controls .tool-btn {
     width: 100%;
@@ -861,212 +813,8 @@ a.tool-btn {
 
 
 /* =========================================
-   Generated Analyses
+   Evidence chips (database table)
 ========================================= */
-
-/* Section spacing and header typography come from .section / .section-* in layout.css */
-
-/* Avoid doubling the vertical rhythm: the database section already pads its bottom */
-#generated-analyses {
-  padding-top: 0;
-}
-
-/* Single-column vertical list; DOM order (01 → 08) sets the card order */
-#analysis-modules {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-/* Individual analysis cards */
-
-.analysis-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  min-height: 190px;
-  padding: 22px;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.analysis-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--color-magenta-mid);
-  box-shadow: var(--shadow-hover);
-}
-
-/* Card header */
-
-.analysis-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.analysis-number {
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
-}
-
-.analysis-status {
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
-  background: var(--color-bg-alt);
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
-  padding: 4px 9px;
-}
-
-/* Card content */
-
-.analysis-card-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.analysis-card-content h3 {
-  font-size: var(--font-size-lg);
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--color-text);
-  margin: 0 0 9px;
-}
-
-.analysis-card-content p {
-  font-size: var(--font-size-sm);
-  line-height: 1.6;
-  color: var(--color-text-muted);
-  margin: 0 0 20px;
-}
-
-.analysis-card[data-module="interaction-analysis"] .analysis-card-content > p {
-  margin-bottom: 14px;
-}
-
-/* Compact dataset summary inside the interaction analysis card */
-
-.analysis-summary {
-  margin: 0 0 16px;
-  padding: 14px;
-  background: var(--color-bg-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.analysis-summary-heading {
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.analysis-summary .analysis-summary-message {
-  margin: 8px 0 0;
-  font-size: var(--font-size-xs);
-  line-height: 1.5;
-  color: var(--color-text-muted);
-}
-
-.analysis-metrics {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  margin: 12px 0 14px;
-}
-
-.analysis-metric {
-  min-width: 0;
-  padding: 8px 9px;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.analysis-metric-value {
-  display: block;
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.analysis-metric-label {
-  display: block;
-  margin-top: 3px;
-  font-size: 0.68rem;
-  line-height: 1.3;
-  color: var(--color-text-muted);
-}
-
-.analysis-findings-heading {
-  margin-bottom: 6px;
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.analysis-findings {
-  display: grid;
-  gap: 7px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.analysis-finding {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: var(--font-size-xs);
-  line-height: 1.5;
-  color: var(--color-text);
-}
-
-.analysis-finding strong {
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
-.analysis-finding-note {
-  color: var(--color-text-muted);
-  font-style: italic;
-}
-
-.analysis-evidence {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border);
-  font-size: 0.7rem;
-  line-height: 1.45;
-  color: var(--color-text-muted);
-}
-
-.analysis-evidence-label {
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
 
 .analysis-evidence-chip {
   display: inline-flex;
@@ -1100,65 +848,6 @@ a.tool-btn {
 
 .analysis-evidence-chip--hypothetical::before {
   background: var(--evidence-hypothetical);
-}
-
-/* Data eligibility */
-
-.analysis-eligibility {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  margin-top: auto;
-  padding: 5px 10px;
-  border-radius: 5px;
-  background: var(--color-bg-alt);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-}
-
-/* Missing data requirements */
-
-.analysis-requirements {
-  margin: 12px 0 0;
-  padding-left: 18px;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  line-height: 1.6;
-}
-
-.analysis-requirements li {
-  margin-bottom: 4px;
-}
-
-.analysis-open {
-  align-self: flex-start;
-  margin-top: 10px;
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-/* Responsive card sizing; the list stays single-column at every width */
-
-@media (max-width: 900px) {
-  .analysis-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .analysis-card {
-    min-height: 170px;
-    padding: 20px;
-  }
-
-  .analysis-summary {
-    padding: 12px;
-  }
-
-  .analysis-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* Restore the pre-existing pagination behavior on narrow screens */

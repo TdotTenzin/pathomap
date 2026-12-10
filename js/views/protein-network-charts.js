@@ -21,6 +21,7 @@ import {
 } from '../pages/protein-network-view.js';
 
 function hubsMarkup(model, colors) {
+  // Plot margins leave room for node labels and hub bars.
   const plot = { x: 186, y: 76, width: 424, height: 290 };
   const max = Math.max(1, ...model.hubs.items.map((item) => item.degree));
   const slot = plot.height / Math.max(1, model.hubs.items.length);

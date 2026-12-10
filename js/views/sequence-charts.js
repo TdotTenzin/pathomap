@@ -101,6 +101,7 @@ function panel(x, y, width, height, title, subtitle, colors) {
 }
 
 function distributionMarkup(distribution, metric, colorMap, colors) {
+  // Plot margins leave room for axis labels and distribution bars.
   const plot = { x: 76, y: 76, width: 488, height: 158 };
   const maxCount = Math.max(1, ...distribution.bins.map((bin) => bin.count));
   const slot = plot.width / distribution.bins.length;
@@ -184,6 +185,7 @@ function scatterMarkup(scatter, colorMap, colors, selectedId) {
 }
 
 function compositionMarkup(composition, colors) {
+  // 20 residue bars share ~18px slots; 4px gaps keep bars distinct.
   const plot = { x: 558, y: 386, width: 366, height: 112 };
   const maxFraction = Math.max(0.01, ...composition.residues.map((residue) => residue.fraction));
   const slot = plot.width / composition.residues.length;

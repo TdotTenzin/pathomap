@@ -111,6 +111,7 @@ export default {
     const analyzedContrasts = index.contrasts.filter((contrast) => contrast.status === 'analyzed');
     const analyzedIds = new Set(analyzedContrasts.map((contrast) => contrast.entity_id));
     const analyzedResults = index.results.filter((result) => analyzedIds.has(result.contrast_id));
+    // result.significant means q <= 0.05 and |log2FC| >= 1 (set upstream).
     const significantResults = analyzedResults.filter((result) => result.significant);
 
     const studyRows = index.studies.map((study) => ({

@@ -8,6 +8,7 @@ import { round } from '../discovery/utils.js';
 import { escapeXml } from '../utils/export.js';
 
 export const ENRICHMENT_TABLE_TITLE = 'Enrichment results';
+// Standard FDR significance threshold.
 export const FDR_THRESHOLD = 0.05;
 
 function numeric(value) {
@@ -116,6 +117,7 @@ export function buildTermSizeData(resultOrRows, binCount = 8) {
   return { bins, total: sizes.length, significant: rows.filter((row) => row.significant === 'yes').length };
 }
 
+// Ladder positions span 10-90% of the track, leaving margins for labels.
 const LADDER_START = 10;
 const LADDER_SPAN = 80;
 

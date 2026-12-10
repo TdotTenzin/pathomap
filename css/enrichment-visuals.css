@@ -86,6 +86,7 @@
 }
 
 .fe-ladder {
+  /* FDR threshold (~0.05 q-value) mapped to plot coordinates. */
   --fe-cutoff: 18%;
   --fe-label-col: minmax(84px, 140px);
   --fe-value-col: auto;
@@ -197,6 +198,7 @@
   position: absolute;
   top: 50%;
   left: 10%;
+  /* Converts q-value to plot position, accounting for the 10% left padding. */
   width: calc(var(--fe-q) - 10%);
   border-top: 2px solid var(--color-magenta-mid);
   opacity: 0.65;

@@ -83,6 +83,8 @@ export function analysisMatchesDataset(analysis, dataset) {
     const loadedSha = datasetMeta.source_dataset_sha256 || datasetMeta.sha256;
     const shaMatches = Boolean(sourceSha && loadedSha && sourceSha === loadedSha);
 
+    // Provenance check: schema version, row counts, and dataset SHA must match
+    // the loaded dataset before its analysis results are trusted.
     return (
         meta.analysis === 'interaction_analysis' &&
         Boolean(datasetMeta.built_at) &&
@@ -224,6 +226,7 @@ function buildFromAnalysis(analysis, dataset) {
             return {
                 ...edge,
                 kind: 'interaction',
+                // Fall back through alternative edge-type field names for schema compatibility.
                 type: edge.relationship || edge.interaction_type || edge.type || 'effector_targets_host_protein',
                 pathogen_id: edge.pathogen_id || sourceNode?.pathogen_id || null,
                 evidence_classes: edge.evidence_classes || [],
@@ -314,6 +317,7 @@ function buildFromDataset(dataset) {
                 (candidate) => candidate.name === effector.pathogen_name
             );
 
+        // Deduplicate on the effector-host protein pair.
         const pairKey = `${row.effector_id}|${row.host_protein_id}`;
         if (seenPairs.has(pairKey)) return;
         seenPairs.add(pairKey);

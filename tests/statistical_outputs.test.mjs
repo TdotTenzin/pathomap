@@ -10,12 +10,14 @@ import { runDiscovery } from '../js/discovery/engine.js';
 import { enrichmentResult } from './enrichment-fixture.mjs';
 import { jaccard } from '../js/discovery/utils.js';
 
+// 1e-6 default tolerance absorbs IEEE 754 floating-point rounding.
 const close = (actual, expected, tolerance = 1e-6) => assert.ok(
   Math.abs(actual - expected) <= tolerance,
   `${actual} ≈ ${expected}`,
 );
 
 test('hypergeometric survival matches hand-computed contingency tables', () => {
+  // (10,3,3,3): only 1 of C(10,3)=120 combinations has 3 successes, so p = 1/120.
   close(hypergeometricSurvival(10, 3, 3, 3), 1 / 120);
   close(hypergeometricSurvival(10, 3, 3, 1), 85 / 120);
   close(hypergeometricSurvival(10, 7, 3, 2), 98 / 120);
@@ -40,6 +42,7 @@ test('enrichment rows report known p-values, q-values, and expected overlap', ()
   const rows = enrichmentResult().tables[0].rows;
   const byPathway = Object.fromEntries(rows.map((row) => [row.pathway, row]));
 
+  // p=0.008333 and q=0.033333 reflect Benjamini-Hochberg correction across the 4 pathway tests.
   close(byPathway.Focus.p_value, 0.008333, 1e-6);
   close(byPathway.Focus.q_value, 0.033333, 1e-6);
   close(byPathway.Focus.expected, 0.9);

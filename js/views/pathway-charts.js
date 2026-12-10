@@ -78,9 +78,11 @@ function panel(x, y, width, height, title, subtitle, colors) {
 }
 
 function barsMarkup(bars, selectedPathway, colors) {
+  // Plot margins leave room for pathway labels and axis.
   const plot = { x: 190, y: 74, width: 392, height: 288 };
   const max = Math.max(1, ...bars.map((bar) => bar.protein_count));
   const slot = plot.height / Math.max(1, bars.length);
+  // Bar height clamped to 8-22px with a 5px gap between bars.
   const barHeight = Math.min(22, Math.max(8, slot - 5));
 
   return bars.map((bar, index) => {

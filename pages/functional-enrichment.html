@@ -15,6 +15,7 @@
   <meta name="description" content="Test host pathway representation among effector-associated proteins.">
   <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
   <script>
+    // Applies the saved theme before CSS loads to prevent a flash of unstyled content (FOUC).
     (function () {
       try {
         if (localStorage.getItem('pathomap-theme') === 'dark') {
@@ -29,6 +30,7 @@
   <link rel="stylesheet" href="../css/utilities.css">
   <link rel="stylesheet" href="../css/enrichment-visuals.css">
 </head>
+<!-- data-module selects the analysis module loaded by js/pages/*.js -->
 <body data-module="functional-enrichment">
   <nav>
     <div class="container nav-inner">

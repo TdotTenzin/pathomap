@@ -153,6 +153,7 @@ def http_text(
         raise ApiError(f"network access disabled and cache is missing: {cache_path}")
 
     last_error: Optional[Exception] = None
+    # Up to 3 attempts use linear backoff (1.5s, 3s) before raising ApiError.
     for attempt in range(3):
         try:
             _throttle(url, rate_limit)
@@ -205,6 +206,7 @@ def http_bytes(
         raise ApiError(f"network access disabled and cache is missing: {cache_path}")
 
     last_error: Optional[Exception] = None
+    # Up to 3 attempts use linear backoff (1.5s, 3s) before raising ApiError.
     for attempt in range(3):
         try:
             _throttle(url, rate_limit)

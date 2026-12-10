@@ -829,7 +829,9 @@ export const HOST_TARGET_VISIBLE_COLUMNS = [
 
 export const REFERENCE_COLUMNS_META = [
   { key: 'entity_id', label: 'Reference ID', type: 'string', description: 'Stable citation identifier in the form PM-REF-0001.', source: 'PathoMap identifier registry' },
-  { key: 'doi', label: 'DOI', type: 'string, nullable', description: 'Digital Object Identifier used to resolve the publication.', source: 'Curated citation' },
+  { key: 'doi', label: 'DOI', type: 'string, nullable', description: 'Digital Object Identifier used to resolve the publication.', source: 'Curated or imported citation' },
+  { key: 'pmid', label: 'PMID', type: 'string, nullable', description: 'PubMed identifier for the publication when no DOI is available.', source: 'Curated or imported citation' },
+  { key: 'source_database', label: 'Source', type: 'string, nullable', description: 'Database the citation was imported from (curated for seed references).', source: 'Ingestion provenance' },
   { key: 'url', label: 'URL', type: 'string, nullable', description: 'Resolvable link to the cited source.', source: 'Curated citation' },
 ];
 export const REFERENCE_COLUMN_LABELS = Object.fromEntries(REFERENCE_COLUMNS_META.map((column) => [column.key, column.label]));
@@ -861,6 +863,13 @@ export const INTERACTION_EVIDENCE_COLUMNS_META = [
   { key: 'database_accession', label: 'Database accession', type: 'string, nullable', description: 'Accession in an external evidence database.', source: 'Curated evidence' },
   { key: 'provenance', label: 'Provenance', type: 'string', description: 'Source and rationale for this evidence record.', source: 'Curated evidence' },
   { key: 'note', label: 'Note', type: 'string, nullable', description: 'Additional context for the evidence record.', source: 'Curated evidence' },
+  { key: 'source_database', label: 'Source database', type: 'string, nullable', description: 'External database the evidence was imported from (or manual/pathomap-derived).', source: 'Ingestion provenance' },
+  { key: 'source_record_id', label: 'Source record', type: 'string, nullable', description: 'Stable record identifier in the source database.', source: 'Ingestion provenance' },
+  { key: 'detection_method', label: 'Detection method', type: 'string, nullable', description: 'Experimental method from the source record.', source: 'Imported evidence' },
+  { key: 'interaction_type', label: 'Imported interaction type', type: 'string, nullable', description: 'Interaction type term supplied by the source.', source: 'Imported evidence' },
+  { key: 'confidence_value', label: 'Confidence', type: 'number, nullable', description: 'Raw confidence value from the source, using its own scale.', source: 'Imported evidence' },
+  { key: 'confidence_method', label: 'Confidence method', type: 'string, nullable', description: 'Scoring method that defines the confidence scale.', source: 'Imported evidence' },
+  { key: 'retrieved_at', label: 'Retrieved', type: 'string, nullable', description: 'ISO timestamp of the source download that produced this record.', source: 'Ingestion provenance' },
 ];
 export const INTERACTION_EVIDENCE_COLUMN_LABELS = Object.fromEntries(INTERACTION_EVIDENCE_COLUMNS_META.map((column) => [column.key, column.label]));
 export const INTERACTION_EVIDENCE_COLUMNS = INTERACTION_EVIDENCE_COLUMNS_META.map((column) => column.key);

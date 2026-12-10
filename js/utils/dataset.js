@@ -281,6 +281,9 @@ export function validateDataset(data) {
     'references',
     'interactions',
     'interaction_evidence',
+    'external_identifiers',
+    'external_records',
+    'annotations',
     ...OMICS_ARRAYS,
   ];
   const extraTables = Object.keys(data).filter(
@@ -582,6 +585,35 @@ export function computeDatasetQuality(data) {
     }
   }
 
+  // External-source coverage: imported evidence must stay attributable.
+  const evidenceRows = Array.isArray(data.interaction_evidence) ? data.interaction_evidence : [];
+  const evidenceBySource = {};
+  evidenceRows.forEach((row) => {
+    const source = typeof row?.source_database === 'string' && row.source_database
+      ? row.source_database
+      : 'curated';
+    evidenceBySource[source] = (evidenceBySource[source] || 0) + 1;
+  });
+  const identifierRows = Array.isArray(data.external_identifiers) ? data.external_identifiers : [];
+  const identifiersBySource = {};
+  identifierRows.forEach((row) => {
+    const source = typeof row?.source_database === 'string' && row.source_database
+      ? row.source_database
+      : 'unknown';
+    identifiersBySource[source] = (identifiersBySource[source] || 0) + 1;
+  });
+  const importedEvidence = evidenceRows.filter(
+    (row) => typeof row?.source_database === 'string'
+      && !['curated', 'manual', 'pathomap-derived'].includes(row.source_database),
+  ).length;
+  metrics.external = {
+    evidence_records: evidenceRows.length,
+    evidence_by_source: evidenceBySource,
+    imported_evidence: importedEvidence,
+    external_identifiers: identifierRows.length,
+    identifiers_by_source: identifiersBySource,
+  };
+
   // Calculate overall score (0-100)
   const tableScores = Object.values(metrics.tables)
     .filter((t) => t.row_count > 0)
@@ -834,7 +866,8 @@ export function normalizeDataset(data) {
   const references = sourceReferences
     .filter((row) => row && typeof row === 'object' && !Array.isArray(row))
     .map((row, index) => {
-      const doi = cleanIdentifier(row.doi)?.toLowerCase() || '';
+      const doi = cleanIdentifier(row.doi)?.toLowerCase() || null;
+      const pmid = cleanIdentifier(row.pmid) || null;
       const normalized = {
         entity_id: normalizeEntityId(
           row.entity_id,
@@ -843,7 +876,15 @@ export function normalizeDataset(data) {
           index + 1
         ),
         doi,
-        url: nullableString(row.url) || (doi ? `https://doi.org/${doi}` : null),
+        pmid,
+        source_database: nullableString(row.source_database) || 'curated',
+        url:
+          nullableString(row.url) ||
+          (doi
+            ? `https://doi.org/${doi}`
+            : pmid
+              ? `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`
+              : null),
       };
       return Object.fromEntries(REFERENCE_COLUMNS.map((key) => [key, normalized[key]]));
     });
@@ -870,6 +911,13 @@ export function normalizeDataset(data) {
       database_accession: nullableString(row.database_accession),
       provenance: cleanString(row.provenance),
       note: nullableString(row.note),
+      source_database: nullableString(row.source_database),
+      source_record_id: nullableString(row.source_record_id),
+      detection_method: nullableString(row.detection_method),
+      interaction_type: nullableString(row.interaction_type),
+      confidence_value: asNumber(row.confidence_value),
+      confidence_method: nullableString(row.confidence_method),
+      retrieved_at: nullableString(row.retrieved_at),
     }))
     .filter((row) => row.evidence_id && row.interaction_id);
 

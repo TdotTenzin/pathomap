@@ -297,6 +297,7 @@ function normalizeJsonDataset(source) {
     const rows = Array.isArray(source[table]) ? source[table] : [];
     dataset[table] = rows.map((row, index) => {
       const copy = { ...row };
+      // Rows missing entity_id get a synthetic upload ID.
       if (!copy.entity_id) copy.entity_id = `U-${table.slice(0, 3).toUpperCase()}-${index + 1}`;
       return copy;
     });

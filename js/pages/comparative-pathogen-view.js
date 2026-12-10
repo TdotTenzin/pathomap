@@ -34,6 +34,7 @@ export function buildRepertoireData(resultOrRows, limit = 12) {
   const rows = [...sourceRows]
     .filter((row) => row?.pathogen)
     .sort((a, b) => numeric(b.effectors) - numeric(a.effectors));
+  // Clamp display limit to 30 items; floor of 1 prevents empty display.
   const size = Math.max(1, Math.min(30, Math.floor(limit) || 12));
   const items = rows.slice(0, size).map((row) => ({
     id: String(row.pathogen),
@@ -50,6 +51,7 @@ export function buildRepertoireData(resultOrRows, limit = 12) {
 export function buildSimilarityData(result, limit = 10) {
   const table = result?.tables?.find((item) => item.title === SIMILARITY_TITLE);
   const columns = (table?.columns || []).filter((column) => column.key !== 'pathogen');
+  // Clamp display limit to 12 items; floor of 1 prevents empty display.
   const size = Math.max(1, Math.min(12, Math.floor(limit) || 10));
   const pathogens = (table?.rows || []).slice(0, size).map((row) => ({
     id: String(row.pathogen),
@@ -81,6 +83,7 @@ export function buildClusterData(result) {
   }));
 }
 
+// Default limits balance chart detail vs render cost.
 const DEFAULT_LEDGER_LIMIT = 12;
 const DEFAULT_SIMILARITY_LIMIT = 10;
 

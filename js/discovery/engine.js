@@ -44,6 +44,7 @@ export function runDiscovery(dataset) {
 
     try {
       const output = module.run(dataset) || {};
+      // validate() is optional; modules without it are treated as valid.
       const validation = module.validate ? module.validate(output) : { valid: true, issues: [] };
       const issues = validation.issues || [];
 
@@ -65,15 +66,14 @@ export function runDiscovery(dataset) {
     }
   });
 
-  return {
-    modules: results,
-    summary: {
-      total: results.length,
-      complete: results.filter((result) => result.status === 'complete').length,
-      insufficient: results.filter((result) => result.status === 'insufficient data').length,
-      failed: results.filter((result) => result.status === 'failed').length,
-    },
-  };
+  const summary = { total: results.length, complete: 0, insufficient: 0, failed: 0 };
+  for (const result of results) {
+    if (result.status === 'complete') summary.complete += 1;
+    else if (result.status === 'insufficient data') summary.insufficient += 1;
+    else if (result.status === 'failed') summary.failed += 1;
+  }
+
+  return { modules: results, summary };
 }
 
 export { DISCOVERY_MODULES };

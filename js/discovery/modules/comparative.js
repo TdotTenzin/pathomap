@@ -3,8 +3,10 @@
 import { eligible, jaccard, round } from '../utils.js';
 import { buildPathogenLookup, resolvePathogen } from '../identifier-resolution.js';
 
+// Agglomerative clustering: repeatedly merge the most similar cluster pair.
 function mergeClusters(clusters, similarity) {
   let current = clusters.map((cluster) => [...cluster]);
+  // Target roughly half as many clusters, bounded between 1 and 3.
   const target = Math.min(3, Math.max(1, Math.floor(current.length / 2)));
   while (current.length > target) {
     let best = { score: -Infinity, i: 0, j: 1 };

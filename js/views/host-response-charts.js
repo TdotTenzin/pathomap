@@ -18,6 +18,7 @@ import {
   buildHostResponseChartModel,
 } from '../pages/host-response-view.js';
 
+// Panel coordinates leave 12px card radius plus margins between panels.
 const PROCESS_PANEL = { x: 36, y: 42, width: 520, height: 352 };
 const MECHANISM_PANEL = { x: 580, y: 42, width: 364, height: 176 };
 const PRESENCE_PANEL = { x: 580, y: 230, width: 364, minHeight: 164 };
@@ -29,6 +30,7 @@ const PRESENCE_BOTTOM_PADDING = 10;
 const CHART_BOTTOM_PADDING = 36;
 
 function presenceGeometry(model) {
+  // Panel height adapts to the presence-matrix cell count.
   const columns = Math.max(1, model.presence.pathogens.length);
   const rows = Math.max(1, model.presence.items.length);
   const cell = model.presence.pathogens.length

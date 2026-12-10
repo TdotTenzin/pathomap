@@ -11,7 +11,7 @@ import { initTheme } from '../ui/theme.js';
 import { DISCOVERY_MODULES, runDiscovery } from '../discovery/engine.js';
 import { summarizeUpload } from '../discovery/ingest.js';
 import { consumeQueuedDataset, queueDatasetForModule } from '../discovery/dataset-handoff.js';
-import { downloadText, timestampSlug } from '../utils/export.js';
+import { downloadText, escapeXml, timestampSlug } from '../utils/export.js';
 import {
   renderWaitingModule,
   renderModule,
@@ -31,7 +31,7 @@ if (!mount) {
 }
 
 if (!moduleMeta) {
-  mount.innerHTML = `<p class="exp-status exp-status--error">Unknown analysis module: ${moduleId || '(none)'}</p>`;
+  mount.innerHTML = `<p class="exp-status exp-status--error">Unknown analysis module: ${escapeXml(moduleId || '(none)')}</p>`;
 } else {
   mount.innerHTML = `
     <div class="exp-results mod-results">

@@ -54,6 +54,7 @@ SCHEMA_PATH = DATA_DIR / "schema" / "geo_omics.schema.json"
 REGISTRY_PATH = DATA_DIR / "sources" / "geo" / "omics_ids.json"
 CACHE_ROOT = DATA_DIR / "sources" / "geo"
 
+# Maps common organism names to NCBI taxonomy IDs for GEO study inference.
 ORGANISM_TAX = {
     "homo sapiens": 9606,
     "human": 9606,
@@ -161,17 +162,21 @@ def _matrix_support(parsed: dict[str, Any]) -> tuple[bool, str, list[str]]:
     warnings: list[str] = []
     maximum = max(values)
     negative = any(value < 0 for value in values)
+    # Only the first 5000 values are checked to avoid scanning huge matrices.
     integerish = all(abs(value - round(value)) < 1e-9 for value in values[:5000])
     processing = " ".join(
         str(parsed.get("series", {}).get(key, ""))
         for key in ("data_processing", "data_processing_software")
     ).lower()
+    # "count" or "raw" in processing text indicates RNA-seq counts.
+    # Such matrices need specialized normalization.
     if "count" in processing or "raw" in processing:
         if integerish:
             return False, "raw_counts", ["Raw RNA-seq counts require a dedicated normalization backend."]
         warnings.append("Data-processing text mentions counts; confirm the matrix is already normalized.")
     if negative:
         return True, "log2", warnings
+    # Large integer values suggest raw counts rather than log-transformed expression.
     if maximum > 50 and integerish:
         return False, "raw_counts", ["Integer values above 50 look like raw counts; not analyzed in v1."]
     if maximum > 50:
@@ -195,6 +200,7 @@ def _pathogen_lookup(pathogens: list[dict[str, Any]]) -> list[tuple[str, dict[st
             value = pathogen.get(field)
             if value and len(str(value).strip()) >= 4:
                 lookup.append((str(value).strip().lower(), pathogen))
+    # Longer pathogen names are matched first to prefer specific over generic names.
     return sorted(lookup, key=lambda item: len(item[0]), reverse=True)
 
 
@@ -227,6 +233,7 @@ def _load_mapping(
             continue
         symbol = record["gene_symbol"]
         protein_uniprot = record.get("uniprot_id")
+        # Symbol + UniProt pairs give high-confidence gene mapping.
         try:
             candidates = fetch_uniprot_gene_candidates(symbol, HOST_TAX_ID, CACHE_ROOT, args)
         except Exception as error:  # noqa: BLE001 - enrichment degrades with a warning
@@ -575,6 +582,7 @@ def _process_study(
 
 
 def _round(value: Any, digits: int = 6) -> Optional[float]:
+    # Defaults to 6 decimals; p/q-values use 8 to preserve statistical precision.
     if not isinstance(value, (int, float)) or not math.isfinite(value):
         return None
     return round(float(value), digits)

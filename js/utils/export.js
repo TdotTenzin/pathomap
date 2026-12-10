@@ -31,6 +31,7 @@ export function csvCell(value) {
         : typeof value === 'object'
           ? JSON.stringify(value)
           : String(value);
+    // RFC 4180 escaping: double quotes; wrap fields containing delimiters/newlines.
     return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
